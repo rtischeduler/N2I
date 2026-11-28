@@ -1,0 +1,196 @@
+{
+  "generated": "2026-11-28",
+  "hosts": {
+    "ud-gles3games.demo.n2i.xyz": {
+      "primary": "ud-gles3games.demo.n2i.xyz",
+      "mirrors": [
+        "ud-gles3games.kvm-fsn1.k8s.n2i.io",
+        "ud-gles3games.shared-osj.k8s.n2i.io",
+        "ud-gles3games.shared-oab.k8s.n2i.io",
+        "ud-gles3games.shared-oto.k8s.n2i.io",
+        "ud-gles3games.shared-omu.k8s.n2i.io",
+        "ud-gles3games.shared-ojs.k8s.n2i.io",
+        "ud-gles3games.shared-oma.k8s.n2i.io"
+      ],
+      "pinger": "wss://ud-gles3games.demo.n2i.xyz/api/pinger",
+      "match": "ud-gles3games.demo.n2i.xyz"
+    },
+    "demo-microg.shared-off.k8s.n2i.io": {
+      "primary": "demo-microg.shared-off.k8s.n2i.io",
+      "mirrors": [
+        "demo-microg.shared-off.k8s.n2i.io",
+        "demo-microg.shared-oma.k8s.n2i.io",
+        "demo-microg.shared-oab.k8s.n2i.io",
+        "demo-microg.shared-osj.k8s.n2i.io",
+        "demo-microg.shared-ojs.k8s.n2i.io",
+        "demo-microg.shared-odb.k8s.n2i.io",
+        "demo-microg.shared-osg.k8s.n2i.io",
+        "demo-microg.shared-oto.k8s.n2i.io",
+        "demo-microg.shared-omu.k8s.n2i.io",
+        "demo-microg.kvm-hk1.k8s.n2i.io"
+      ],
+      "pinger": "wss://demo-microg.shared-off.k8s.n2i.io/api/pinger",
+      "match": "demo-microg.shared-off.k8s.n2i.io"
+    }
+  },
+  "games": [
+    {
+      "id": "n2i:com.kiloo.subwaysurf",
+      "label": "Subway Surfers",
+      "package": "com.kiloo.subwaysurf",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/subway.jpg",
+      "params": {
+        "quotaBytes": "89000000",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.ea.game.nfs14_row",
+      "label": "Need for Speed",
+      "package": "com.ea.game.nfs14_row",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/nfs.png",
+      "params": {
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": "",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.activision.callofduty.shooter",
+      "label": "Call Of Duty",
+      "package": "com.activision.callofduty.shooter",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/cod.jpg",
+      "params": {
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": "",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.noodlecake.altosadventure",
+      "label": "Alto's adventure",
+      "package": "com.noodlecake.altosadventure",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/alto.jpg",
+      "params": {
+        "jitterBufferMin": "0",
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": ""
+      }
+    },
+    {
+      "id": "n2i:com.king.candycrushsaga",
+      "label": "Candy Crush Saga",
+      "package": "com.king.candycrushsaga",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/candycrush.webp",
+      "params": {
+        "quotaBytes": "89000000",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.tencent.ig",
+      "label": "PubG",
+      "package": "com.tencent.ig",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/pubg.jpg",
+      "params": {
+        "workarounds": "PUBG_WORKAROUND",
+        "quotaBytes": "89000000",
+        "naturalOrientation": "portrait",
+        "invertNaturalOrientation": "",
+        "forcedNaturalOrientation": "",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.miniclip.minibasketball",
+      "label": "Mini Basketball",
+      "package": "com.miniclip.minibasketball",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/minibask.jpeg",
+      "params": {
+        "quotaBytes": "89000000",
+        "jitterBufferMin": "0",
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": ""
+      }
+    },
+    {
+      "id": "n2i:com.hutchgames.rebelracing",
+      "label": "Rebel Racing",
+      "package": "com.hutchgames.rebelracing",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/rr.png",
+      "params": {
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": "",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.gameloft.android.ANMP.GloftAGHM",
+      "label": "Asphalt Nitro",
+      "package": "com.gameloft.android.ANMP.GloftAGHM",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/asphaltnitro.webp",
+      "params": {
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": "",
+        "compressUp": "true",
+        "quotaBytes": "4000000",
+        "quotaMinSwaps": "4",
+        "jitterBufferMin": "0"
+      }
+    },
+    {
+      "id": "n2i:com.axieinfinity.mystic",
+      "label": "Axie Infinity",
+      "package": "com.axieinfinity.mystic",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/axie.jpg",
+      "params": {
+        "quotaBytes": "89000000",
+        "jitterBufferMin": "0",
+        "naturalOrientation": "landscape",
+        "forcedNaturalOrientation": "",
+        "autofitOnConnect": ""
+      }
+    },
+    {
+      "id": "n2i:com.tocaboca.tocalifeworld",
+      "label": "Toca Boca World",
+      "package": "com.tocaboca.tocalifeworld",
+      "host": "ud-gles3games.demo.n2i.xyz",
+      "uri": "null://",
+      "icon": "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/n2i/icons/toca.png",
+      "params": {
+        "quotaBytes": "89000000",
+        "naturalOrientation": "portrait",
+        "invertNaturalOrientation": "",
+        "forcedNaturalOrientation": "",
+        "jitterBufferMin": "0"
+      }
+    }
+  ]
+}

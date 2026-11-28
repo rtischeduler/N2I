@@ -8,18 +8,19 @@ Run the `pull-n2i` workflow (Actions tab, Run workflow). Inputs: start page (def
 
 It saves every text file it can reach into `Site/files/<host>/...` and writes `Site/index.tsv` (status per URL), `Site/urls.txt` and `Site/endpoints.tsv` (API-looking strings found in scripts), then commits the result.
 
-## How the next stream URL is found
+## How the app connects (own client)
 
-The index bundle has no links to the stream pages. It loads `../<customer>/store.json` (relative to `assets/index-*.js`, so `pages/master/<customer>/store.json`), then for each app:
+The app no longer loads N2I's superapp page, store.json or stream pages (those pages hide `<body>` until their own CSS loads, run in a rewritten iframe and went black). One app does everything:
 
-1. `alternatives.pinger` is opened as a websocket on every host in `alternatives.replace`, and the lowest latency host wins.
-2. The app `href` has `alternatives.match` replaced by that host.
-3. The launch URL adds `backOnDisconnected=true`, `disconnectedMessage=null`, `api={"back":false}`, `title=<label>` and the app's `options.searchParams`.
+- `Assets/catalog.json` is the game list, generated from the captured `Site/` store files by `node tools/build-catalog.mjs`.
+- `Assets/n2i-client.mjs` talks to the stream backend directly: `POST /api/instance`, `POST /api/instance/<id>/start`, `GET <controller>/static/version`, then loads `libpip3d_client.js`, `pip3d_final.js` and `pip3d_audio_final.js` from the controller, calls `PIP3D.start` on our own `<canvas>` and sends the `APP` custom packet `{"cmd":"start","package":...,"uri":...}` to launch the game.
+- HTTP goes through the proxy (`Assets/proxy.mjs`, Singuloxy over wisp) and pip3d's WebSocket is swapped for the proxy's WebSocket while it connects. Fastest mirror is picked with the pinger (`Assets/store.mjs`).
+- If a launch fails it tries up to 3 servers, then shows the error with a Details button holding the connection log.
 
-`Assets/store.mjs` ports this logic and is used by both the crawler (it seeds `store.json`, queues every launch URL and allows the hosts it finds, and writes `Site/streams.tsv`) and the build.
+Note: the media path (WebRTC) may not be proxyable. If a stream connects but shows no video, check the Details log.
 
 ## Build
 
-`index.html` plus `Assets/` is the reverse engineered superapp. `Assets/proxy.mjs`, `wisps.mjs` and `health.mjs` come from rtischeduler/DeepAI (Singuloxy over wisp), and every request goes through that proxy.
+`index.html` plus `Assets/` is the app. `Assets/proxy.mjs`, `wisps.mjs` and `health.mjs` come from rtischeduler/DeepAI. The crawler workflow only refreshes `Site/`; re-run `node tools/build-catalog.mjs` after it.
 
 Unit tests: `node --test test/*.test.mjs`

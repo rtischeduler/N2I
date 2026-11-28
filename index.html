@@ -81,7 +81,10 @@
     background: #0b0d12; border-bottom: 1px solid var(--border);
   }
   #stage-title { flex: 1; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #frame { flex: 1; border: 0; width: 100%; background: #000; min-height: 0; }
+  #stage-view { flex: 1; min-height: 0; position: relative; background: #000; }
+  #n2i-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; touch-action: none; }
+  #overlay .row { display: flex; gap: 10px; }
+  #log { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 45%; overflow: auto; margin: 0; z-index: 3; padding: 10px; border-radius: 12px; background: rgba(11,13,18,.94); border: 1px solid var(--border); color: var(--muted); font: 11px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
 
   #overlay {
     position: absolute; inset: 49px 0 0 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -94,7 +97,7 @@
   #track { width: min(280px, 70vw); height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
   #overlay.error #track { display: none; }
   #bar { height: 100%; width: 8%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .3s ease; }
-  #retry { pointer-events: auto; }
+  #retry, #showlog { pointer-events: auto; }
 
   @media (max-width: 480px) {
     ul { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
@@ -113,7 +116,7 @@
     <label><input type="checkbox" id="st" onchange="localStorage.setItem('status', this.checked)"> Status</label>
     <label><input type="checkbox" id="gr" onchange="localStorage.setItem('graph', this.checked)"> Graph</label>
   </div>
-  <div>last launch url: <span id="launch"></span> <button id="direct" type="button">open directly</button></div>
+  <div>last game: <span id="launch"></span></div>
 </footer>
 <div id="stage" hidden>
   <nav>
@@ -121,11 +124,13 @@
     <span id="stage-title"></span>
     <button id="fs" type="button" class="btn">Fullscreen</button>
   </nav>
+  <div id="stage-view"><canvas id="n2i-canvas"></canvas></div>
   <div id="overlay" hidden>
     <div id="track"><div id="bar"></div></div>
     <div id="overlay-text"></div>
-    <button id="retry" type="button" class="btn" hidden>Retry</button>
+    <div class="row"><button id="retry" type="button" class="btn" hidden>Retry</button><button id="showlog" type="button" class="btn" hidden>Details</button></div>
   </div>
+  <pre id="log" hidden></pre>
 </div>
 <script type="module" src="./Assets/app.mjs"></script>
 </body>

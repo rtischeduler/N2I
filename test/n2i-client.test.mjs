@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openSession, appPacket, absoluteRunnerUrl, wsUrl, stunTurn, query, pip3dSettings, loadLibs, sendEvent } from "../Assets/n2i-client.mjs";
+import { readFileSync } from "node:fs";
+
+const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+const res = (body, status = 200) => ({ ok: status < 400, status, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
+
+function fakeServer(calls = []) {
+  return async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET" });
+    if (url.includes("/api/instance?")) return res({ sessionId: "S1", connectionId: "C1", clientId: "K1" });
+    if (url.includes("/api/instance/S1/start")) return res({ controllerUrl: "https://ctl.example.net/abc/", iceServer: "ice.example.net", imagesCommonBaseUrl: "https://cdn.example.net/img" });
+    if (url.endsWith("/static/version")) return res("v123\n");
+    return res("not found", 404);
+  };
+}
+
+test("openSession runs create -> start -> version and builds the pip3d context", async () => {
+  const calls = [];
+  const s = await openSession({ host: "ud.example.net", runnerConfig: "games", fetch: fakeServer(calls), storage: mem() });
+  assert.deepEqual(calls.map((c) => c.method), ["POST", "POST", "GET"]);
+  assert.match(calls[0].url, /^https:\/\/ud\.example\.net\/api\/instance\?clientId=/);
+  assert.match(calls[1].url, /\/api\/instance\/S1\/start\?runnerConfig=games&clientId=K1&connectionId=C1$/);
+  assert.equal(s.controller, "https://ctl.example.net/abc");
+  assert.equal(s.ctx.URL, "wss://ctl.example.net/abc/ws");
+  assert.equal(s.ctx.audioURL, "wss://ctl.example.net/abc/ws/audio");
+  assert.equal(s.ctx.STATIC_BASE_URL, "https://ctl.example.net/abc/static/");
+  assert.equal(s.ctx.pip3dLibsVersion, "v123");
+  assert.equal(s.ctx.IMAGES_COMMON_BASE_URL, "https://cdn.example.net/img");
+});
+
+test("openSession reports readable errors", async () => {
+  await assert.rejects(openSession({ host: "h", fetch: async () => res("busy", 503), storage: mem() }), /create instance: HTTP 503 busy/);
+  await assert.rejects(openSession({ host: "h", fetch: async () => res("<html>"), storage: mem() }), /did not return JSON/);
+  const noCtl = async (u) => (u.includes("/start") ? res({}) : res({ sessionId: "S" }));
+  await assert.rejects(openSession({ host: "h", fetch: noCtl, storage: mem() }), /no controllerUrl/);
+});
+
+test("clientId is stable across sessions", async () => {
+  const st = mem();
+  const a = await openSession({ host: "h", fetch: fakeServer(), storage: st });
+  const urls = [];
+  await openSession({ host: "h", fetch: async (u, i) => { urls.push(u); return fakeServer()(u, i); }, storage: st });
+  assert.equal(new URL(urls[0]).searchParams.get("clientId"), st.getItem("N2I_CLIENT_ID"));
+  assert.ok(a.clientId);
+});
+
+test("url helpers", () => {
+  assert.equal(absoluteRunnerUrl("/run/1/", "h.net"), "https://h.net/run/1");
+  assert.equal(absoluteRunnerUrl("https://x.net/y", "h.net"), "https://x.net/y");
+  assert.equal(wsUrl("https://a.b/c"), "wss://a.b/c");
+  assert.equal(stunTurn("i.net"), "stun:i.net:3478,turn:i.net:3478");
+  assert.equal(stunTurn(undefined), undefined);
+  assert.equal(query({ a: 1, b: undefined, c: "" }), "?a=1");
+});
+
+test("appPacket is NUL-terminated JSON with package and uri", () => {
+  const p = appPacket({ package: "com.x.y", uri: "null://" });
+  assert.ok(p.endsWith("\0"));
+  assert.deepEqual(JSON.parse(p.slice(0, -1)), { cmd: "start", package: "com.x.y", uri: "null://" });
+});
+
+test("pip3dSettings maps catalog params and drops undefined values", () => {
+  const s = pip3dSettings({ canvas: {}, base: "https://c.net/p/static/", game: { params: { quotaBytes: "89000000", jitterBufferMin: "0", compressUp: "true" } }, view: { width: 100, height: 50 } });
+  assert.equal(s.quotaBytes, 89000000);
+  assert.equal(s.jitterBufferMin, 0);
+  assert.equal(s.compressUp, true);
+  assert.ok(!("quotaMinSwaps" in s));
+  assert.equal(s.isSsl, true);
+  assert.equal(s.locateFile("a.mem", "x/"), "https://c.net/p/static/a.mem");
+  assert.equal(s.locateFile("a.wasm", "x/"), "x/a.wasm");
+});
+
+test("loadLibs fetches each missing library and fails loudly", async () => {
+  const urls = [];
+  const doc = { head: { appendChild: (s) => queueMicrotask(() => s.onload()) }, createElement: () => ({}) };
+  globalThis.URL.createObjectURL ||= () => "blob:x";
+  const globals = { PIP3D: undefined };
+  const f = async (u) => { urls.push(u); return res("//js"); };
+  await assert.rejects(loadLibs({ base: "https://c.net/s", fetch: f, doc, globals }), /PIP3D did not load/);
+  assert.equal(urls.length, 3);
+  assert.ok(urls[0].startsWith("https://c.net/s/"));
+  await assert.rejects(loadLibs({ base: "https://c.net/s", fetch: async () => res("", 404), doc, globals: {} }), /HTTP 404/);
+});
+
+test("sendEvent posts to the session event endpoint", async () => {
+  let seen;
+  await sendEvent({ host: "h", session: { sessionId: "S", connectionId: "C", clientId: "K" }, type: "n2i_close", fetch: async (u, i) => { seen = { u, i }; return res("{}"); } });
+  assert.equal(seen.u, "https://h/api/instance/S/event?connectionId=C&clientId=K");
+  assert.deepEqual(JSON.parse(seen.i.body), { type: "n2i_close", data: {} });
+});
+
+test("catalog only holds native streams with a known host", () => {
+  const c = JSON.parse(readFileSync(new URL("../Assets/catalog.json", import.meta.url)));
+  assert.ok(c.games.length >= 10);
+  for (const g of c.games) { assert.ok(g.package && c.hosts[g.host], g.label); }
+  assert.equal(new Set(c.games.map((g) => g.label)).size, c.games.length);
+});

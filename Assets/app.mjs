@@ -1,148 +1,159 @@
 import { createProxy } from "./proxy.mjs";
-import { appsOf, assetUrl, storeUrl, pickServer, applyServer, launchUrl, PAGE_DIR } from "./store.mjs";
+import { pickServer } from "./store.mjs";
+import { Stream } from "./n2i-client.mjs";
 
 const $ = (s) => document.querySelector(s);
-const params = new URLSearchParams(location.search);
-const customer = params.get("customer") || "demo-microg";
-const log = (...a) => console.log("[n2i]", ...a);
-const say = (t) => { $("#status").textContent = t; };
 const flag = (k) => { try { return JSON.parse(localStorage.getItem(k) || "false"); } catch { return false; } };
-let proxy, store, best = null;
+const say = (t) => { $("#status").textContent = t; };
+
+// ---- in-app log (so a failed launch is visible instead of a black screen) ----
+const lines = [];
+const log = (...a) => {
+  const line = `${new Date().toLocaleTimeString()} ${a.map((x) => (typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch { return String(x); } })())).join(" ")}`;
+  lines.push(line); if (lines.length > 300) lines.shift();
+  $("#log").textContent = lines.join("\n");
+  console.log("[n2i]", ...a);
+};
+window.addEventListener("error", (e) => log("window error:", e.message));
+window.addEventListener("unhandledrejection", (e) => log("unhandled:", e.reason?.message || String(e.reason)));
+
+let proxy, catalog, stream = null, current = null;
+const bestByHost = {};
 
 async function getImage(img, url) {
   try {
     const r = await proxy.fetch(url);
     if (r.ok) img.src = URL.createObjectURL(await r.blob());
-  } catch (e) { log("image failed", url, e); }
+  } catch (e) { log("icon failed", url, e?.message || e); }
 }
 
-function remember(app) {
+function remember(game) {
   let list = [];
   try { list = JSON.parse(localStorage.getItem("lastPlayed") || "[]"); } catch {}
-  if (!list.some((a) => a.href === app.href)) { if (list.length === 3) list.pop(); list.unshift(app); }
+  list = [game.id, ...list.filter((id) => id !== game.id)].slice(0, 4);
   localStorage.setItem("lastPlayed", JSON.stringify(list));
 }
 
-function tile(app) {
+function tile(game) {
   const li = document.createElement("li");
-  li.innerHTML = `<img alt=""><span></span>`;
-  li.querySelector("span").textContent = app.label || "";
-  if (app.icon) getImage(li.querySelector("img"), assetUrl(customer, app.icon));
   li.tabIndex = 0;
-  li.addEventListener("click", () => launch(app));
-  li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); launch(app); } });
+  li.innerHTML = `<img alt=""><span></span>`;
+  li.querySelector("span").textContent = game.label;
+  if (game.icon) getImage(li.querySelector("img"), game.icon);
+  li.addEventListener("click", () => launch(game));
+  li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); launch(game); } });
   return li;
 }
 
-function section(label, apps) {
-  if (!apps?.length) return;
+function section(label, games) {
+  if (!games.length) return;
   const s = document.createElement("section");
   s.innerHTML = `<h2></h2><ul></ul>`;
-  s.querySelector("h2").textContent = label || "";
-  const ul = s.querySelector("ul");
-  for (const app of apps) ul.appendChild(tile(app));
+  s.querySelector("h2").textContent = label;
+  for (const g of games) s.querySelector("ul").appendChild(tile(g));
   $("#content").appendChild(s);
 }
 
 function render() {
-  // The store ships a light theme; this build is always dark, so store colours are ignored.
-  document.title = `[${customer}] Web App`;
-  $("#title").textContent = store.name || customer;
-  if (store.logo) getImage($("#logo"), assetUrl(customer, store.logo));
   $("#content").innerHTML = "";
-  section(store.carousel?.label, store.carousel?.apps);
-  for (const c of store.categories || []) section(c.label, c.apps);
   let last = [];
   try { last = JSON.parse(localStorage.getItem("lastPlayed") || "[]"); } catch {}
-  const known = appsOf(store);
-  last = last.filter((a) => known.some((k) => k.href === a.href && k.label === a.label));
-  if ((store.jumpBack ?? true) && last.length) {
-    section("Jump back in", last);
-    const jb = $("#content").lastElementChild;
-    $("#content").prepend(jb);
-  }
+  section("Jump back in", last.map((id) => catalog.games.find((g) => g.id === id)).filter(Boolean));
+  section("All games", catalog.games);
 }
 
-let pf = null, watchdog = null, lastApp = null;
-
-function showOverlay(text, { error = false, progress = null } = {}) {
+// ---- stage ----
+function overlay(text, { error = false, progress = null } = {}) {
   const o = $("#overlay");
   o.hidden = false;
   o.classList.toggle("error", error);
   $("#overlay-text").textContent = text;
-  $("#bar").style.width = progress == null ? "" : `${Math.round(progress * 100)}%`;
+  if (progress != null) $("#bar").style.width = `${Math.round(progress * 100)}%`;
   $("#retry").hidden = !error;
+  $("#showlog").hidden = !error;
 }
 
-function closeStage() {
-  clearTimeout(watchdog);
-  if (pf) {
-    try { proxy.sandstone.network.end_streams_for([pf.rpc_target?.target].filter(Boolean)); } catch {}
-    try { proxy.sandstone.network.clean_ws_connections(pf.id); } catch {}
-    try { delete proxy.sandstone.controller.iframes[pf.id]; } catch {}
-    pf.iframe.remove();
-    pf = null;
-  }
+async function closeStage() {
+  const s = stream; stream = null;
+  if (s) await s.close();
   $("#stage").hidden = true;
   $("#overlay").hidden = true;
+  $("#log").hidden = true;
   document.body.classList.remove("playing");
 }
 
-async function launch(app) {
-  lastApp = app;
-  closeStage();
-  if (!best && store.alternatives) {
-    say("Searching best server…");
-    best = await pickServer(store.alternatives);
-    $("#server").textContent = best ? `server: ${best.host} (${best.latency}ms)` : "server: none answered";
-  }
-  const href = applyServer(app.href, store.alternatives, best?.host);
-  const url = launchUrl(href, app, { customer, status: flag("status"), graph: flag("graph"), miniapps: params.has("miniapps") });
-  $("#launch").textContent = url;
-  remember(app);
-  say("");
+function candidates(game) {
+  const h = catalog.hosts[game.host];
+  const order = [bestByHost[game.host], h.primary, ...(h.mirrors || [])].filter(Boolean);
+  return [...new Set(order)];
+}
 
-  // Sandstone's ProxyFrame rewrites the stream page and routes its scripts, fetches and
-  // websockets through the proxy. The old code dropped the raw HTML into an iframe
-  // (srcdoc + <base>), so every sub-request bypassed the proxy and the page stayed black.
-  pf = new proxy.sandstone.controller.ProxyFrame();
-  pf.iframe.id = "frame";
-  $("#stage").appendChild(pf.iframe);
+async function chooseServer(game) {
+  const h = catalog.hosts[game.host];
+  if (bestByHost[game.host] || !h?.mirrors?.length) return;
+  overlay("Finding the fastest server…", { progress: 0.05 });
+  const best = await pickServer({ match: h.match, replace: [h.primary, ...h.mirrors], pinger: h.pinger }, { WebSocketImpl: proxy.sandstone.libcurl.WebSocket });
+  if (best) { bestByHost[game.host] = best.host; $("#server").textContent = `server: ${best.host} (${best.latency}ms)`; }
+  else log("no server answered the ping; will try them in order");
+}
+
+async function launch(game) {
+  current = game;
+  await closeStage();
+  $("#log").textContent = ""; lines.length = 0;
+  $("#launch").textContent = game.package;
+  remember(game);
+  $("#stage-title").textContent = game.label;
   $("#stage").hidden = false;
-  $("#stage-title").textContent = app.label || "Stream";
   document.body.classList.add("playing");
-  showOverlay(`Starting ${app.label || "stream"}…`, { progress: 0.02 });
+  overlay(`Starting ${game.label}…`, { progress: 0.02 });
 
-  const mine = pf;
-  mine.on_progress = (v, t) => { if (pf === mine) showOverlay(t ? `${t}…` : "Loading…", { progress: v }); };
-  mine.on_load = () => log("stream page loaded", mine.url?.href);
-  mine.on_ready = () => { if (pf === mine) { clearTimeout(watchdog); $("#overlay").hidden = true; } };
-  watchdog = setTimeout(() => {
-    if (pf === mine) showOverlay("This is taking a while. The server may be busy or blocked.", { error: true });
-  }, 45000);
+  const canvas = $("#n2i-canvas");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const stage = $("#stage-view");
+  const view = { width: Math.round(stage.clientWidth * dpr), height: Math.round(stage.clientHeight * dpr), density: 160 * dpr };
 
-  try {
-    await mine.navigate_to(url);
-  } catch (e) {
-    console.error(e);
-    if (pf === mine) showOverlay(`Could not start the stream: ${e.message || e}`, { error: true });
+  await chooseServer(game);
+  let lastErr;
+  for (const host of candidates(game).slice(0, 3)) {
+    const s = new Stream({ fetch: proxy.fetch, WebSocketImpl: proxy.sandstone.libcurl.WebSocket, doc: document, log });
+    stream = s;
+    try {
+      log("trying", host);
+      await s.connect({
+        host, game, canvas, view,
+        onState: (text, p, kind) => {
+          if (stream !== s) return;
+          if (kind === "playing") $("#overlay").hidden = true;
+          else if (kind === "disconnected") overlay("Disconnected from the stream.", { error: true });
+          else overlay(`${text}…`, { progress: p });
+        },
+      });
+      return;
+    } catch (e) {
+      lastErr = e;
+      log(`failed on ${host}:`, e?.message || e);
+      await s.close();
+      if (stream !== s) return; // user went back
+      delete bestByHost[game.host];
+    }
   }
+  overlay(`Could not start ${game.label}: ${lastErr?.message || lastErr}`, { error: true });
 }
 
 $("#back").addEventListener("click", closeStage);
-$("#retry").addEventListener("click", () => { if (lastApp) launch(lastApp); });
+$("#retry").addEventListener("click", () => current && launch(current));
+$("#showlog").addEventListener("click", () => { $("#log").hidden = !$("#log").hidden; });
 $("#fs").addEventListener("click", () => { const el = $("#stage"); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); });
-$("#direct").addEventListener("click", () => { const u = $("#launch").textContent; if (u) window.open(u, "_blank"); });
+$("#st").checked = flag("status"); $("#gr").checked = flag("graph");
 
 try {
+  catalog = await (await fetch("./Assets/catalog.json")).json();
+  say("Loading proxy…");
   proxy = await createProxy({ log, say });
-  say("Loading store…");
-  const r = await proxy.fetch(storeUrl(customer, Date.now()));
-  if (!r.ok) throw new Error(`store.json HTTP ${r.status}`);
-  store = await r.json();
   say("");
   render();
 } catch (e) {
-  say(`Issue while loading store from customer ${customer}: ${e.message || e}`);
+  say(`Could not start: ${e.message || e}`);
   console.error(e);
 }
