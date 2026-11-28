@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
+import { appsOf, launchUrl, serverVariants, assetUrl, customerOf } from "../../Assets/store.mjs";
 
 const start = process.argv[2];
 const out_dir = process.argv[3];
@@ -15,7 +16,11 @@ const BINARY_EXT = /\.(wasm|data|bin|png|jpe?g|gif|webp|svg|woff2?|ttf|otf|ico|m
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
 const allowed = [...BASE_HOSTS, ...extra_hosts];
-const hostOk = (host) => allowed.some((h) => host === h || host.endsWith("." + h));
+const dynamicHosts = new Set();
+const hostOk = (host) => dynamicHosts.has(host) || allowed.some((h) => host === h || host.endsWith("." + h));
+const customer = customerOf(new URL(start).search);
+const pageDir = new URL(".", start).href;
+const streams = [];
 
 const seen = new Set();
 const discovered = new Map();
@@ -35,7 +40,7 @@ function noteEndpoint(value, from) {
 
 function extract(text, base, source) {
   const found = new Set();
-  const absolute = /https?:\/\/[A-Za-z0-9.\-]+(?::\d+)?(?:\/[^\s"'`<>\\)(]*)?/g;
+  const absolute = /(?:https?|wss?):\/\/[A-Za-z0-9.\-]+(?::\d+)?(?:\/[^\s"'`<>\\)(]*)?/g;
   for (const match of text.matchAll(absolute)) found.add(match[0].replace(/[,;.]+$/, ""));
   const relative = /["'`]((?:\.{0,2}\/)?[A-Za-z0-9_\-.\/@%+]+\.(?:js|mjs|json|css|html|txt|map))(?:\?[^"'`]*)?["'`]/g;
   for (const match of text.matchAll(relative)) {
@@ -69,6 +74,37 @@ function save_path(url) {
   path = path.replace(/[^A-Za-z0-9._\-\/]/g, "_").slice(-160);
   if (parsed.search) path += "__" + createHash("sha1").update(parsed.search).digest("hex").slice(0, 8);
   return join(out_dir, "files", parsed.hostname, path);
+}
+
+function seed(url, from) {
+  note(url, from);
+  if (!seen.has(url)) queue.push({ url, depth: 1, from });
+}
+
+// The index bundle never links to the stream pages. It loads ../<customer>/store.json at runtime,
+// swaps the host of each app href for the lowest latency server, and adds query params (launchUrl).
+function tryStore(text, url) {
+  let store;
+  try { store = JSON.parse(text); } catch { return; }
+  if (!store || typeof store !== "object" || !(store.categories || store.carousel || store.alternatives)) return;
+  const alt = store.alternatives;
+  for (const host of alt?.replace || []) dynamicHosts.add(host);
+  if (alt?.pinger) {
+    try { noteEndpoint(new URL(alt.pinger.replace(new RegExp(alt.match), (alt.replace || [""])[0])).href, url); } catch {}
+  }
+  for (const path of [store.logo, store.splash].filter(Boolean)) seed(assetUrl(customer, path, pageDir), url);
+  for (const app of appsOf(store)) {
+    if (!app?.href) continue;
+    if (app.icon) seed(assetUrl(customer, app.icon, pageDir), url);
+    for (const variant of serverVariants(app.href, alt).slice(0, 4)) {
+      let host;
+      try { host = new URL(variant).hostname; } catch { continue; }
+      dynamicHosts.add(host);
+      const launch = launchUrl(variant, app, { customer, pageDir });
+      streams.push([app.label || "", app.href, variant, launch, url]);
+      seed(launch, url);
+    }
+  }
 }
 
 async function visit(item) {
@@ -135,6 +171,7 @@ async function visit(item) {
   }
   catch {}
 
+  tryStore(text, url);
   if (depth >= MAX_DEPTH) return;
   for (const found of extract(text, response.url || url, url)) {
     note(found, url);
@@ -156,6 +193,9 @@ async function worker() {
 
 mkdirSync(out_dir, { recursive: true });
 note(start, "");
+for (const p of ["store.json", "favicon.ico", "apple-icon-180x180.png", "override.css"]) seed(assetUrl(customer, p, pageDir), "runtime:index.html");
+seed(assetUrl(null, "store.json", pageDir), "runtime:index.js");
+for (const p of ["service-worker.js", "n2i/icons/n2i.png", "default.svg"]) seed(new URL(p, pageDir).href, "runtime:index.js");
 await Promise.all(Array.from({ length: WORKERS }, () => worker()));
 
 rows.sort((a, b) => String(a[4]).localeCompare(String(b[4])));
@@ -164,4 +204,5 @@ writeFileSync(join(out_dir, "index.tsv"), [header, ...rows.map((row) => row.join
 writeFileSync(join(out_dir, "urls.txt"), [...discovered.keys()].sort().join("\n") + "\n");
 const endpointLines = [...endpoints.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([value, from]) => `${value}\t${[...from].slice(0, 3).join(" ")}`);
 writeFileSync(join(out_dir, "endpoints.tsv"), endpointLines.join("\n") + "\n");
+writeFileSync(join(out_dir, "streams.tsv"), [["label", "href", "variant", "launch_url", "from"].join("\t"), ...streams.map((r) => r.join("\t"))].join("\n") + "\n");
 console.log(`fetched ${fetched}, discovered ${discovered.size}, endpoint strings ${endpoints.size}`);

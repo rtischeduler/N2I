@@ -47,6 +47,10 @@ jobs:
             echo '```'
             cut -f1-5 "$OUT_DIR/index.tsv" | head -c 40000
             echo '```'
+            echo "## streams (store.json apps, launch urls)"
+            echo '```'
+            cut -f1,3,4 "$OUT_DIR/streams.tsv" | head -c 20000
+            echo '```'
             echo "## endpoint strings"
             echo '```'
             head -c 20000 "$OUT_DIR/endpoints.tsv"

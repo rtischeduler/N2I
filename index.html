@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Super App</title>
+<style>
+  :root { --bg: #fff; --text: #111; --head-bg: #fff; --head-text: #111; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--head-bg); color: var(--head-text); }
+  #logo { height: 32px; }
+  #status { padding: 8px 16px; opacity: .7; min-height: 1.4em; }
+  section { padding: 0 16px 8px; }
+  h2 { font-size: 16px; margin: 12px 0 8px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px; }
+  li { cursor: pointer; text-align: center; }
+  li img { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; background: #8884; display: block; margin: 0 auto 4px; }
+  footer { padding: 16px; font-size: 12px; opacity: .6; word-break: break-all; }
+  footer label { margin-right: 12px; }
+  #stage { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; }
+  #stage[hidden] { display: none; }
+  #stage nav { padding: 6px; display: flex; gap: 8px; }
+  #frame { flex: 1; border: 0; width: 100%; background: #000; }
+</style>
+</head>
+<body>
+<header><img id="logo" alt=""><span id="title"></span></header>
+<div id="status">Loading…</div>
+<div id="content"></div>
+<footer>
+  <div id="server"></div>
+  <div>
+    <label><input type="checkbox" id="st" onchange="localStorage.setItem('status', this.checked)"> Status</label>
+    <label><input type="checkbox" id="gr" onchange="localStorage.setItem('graph', this.checked)"> Graph</label>
+  </div>
+  <div>last launch url: <span id="launch"></span> <button id="direct" type="button">open directly</button></div>
+</footer>
+<div id="stage" hidden>
+  <nav><button id="back" type="button">Back</button></nav>
+  <iframe id="frame" allow="autoplay; fullscreen; microphone; camera; clipboard-read; clipboard-write; gamepad"></iframe>
+</div>
+<script type="module" src="./Assets/app.mjs"></script>
+</body>
+</html>
