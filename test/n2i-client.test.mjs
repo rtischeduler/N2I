@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { openSession, appPacket, absoluteRunnerUrl, wsUrl, stunTurn, query, pip3dSettings, loadLibs, sendEvent } from "../Assets/n2i-client.mjs";
+import { withCookies, openSession, appPacket, absoluteRunnerUrl, wsUrl, stunTurn, query, pip3dSettings, loadLibs, sendEvent } from "../Assets/n2i-client.mjs";
 import { readFileSync } from "node:fs";
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -96,4 +96,47 @@ test("catalog only holds native streams with a known host", () => {
   assert.ok(c.games.length >= 10);
   for (const g of c.games) { assert.ok(g.package && c.hosts[g.host], g.label); }
   assert.equal(new Set(c.games.map((g) => g.label)).size, c.games.length);
+});
+
+test("start only works when the routing cookie from create is replayed", async () => {
+  const seen = [];
+  const f = async (url, init = {}) => {
+    seen.push({ url, cookie: init.headers?.Cookie });
+    if (url.includes("/api/instance?")) return { ...res({ sessionId: "S1", connectionId: "C1" }), headers: { getSetCookie: () => ["route=pod-7; Path=/; HttpOnly", "x=1; Secure"] } };
+    if (url.includes("/start")) return init.headers?.Cookie?.includes("route=pod-7") ? res({ controllerUrl: "https://c.net/r" }) : res("instance not found", 404);
+    return res("v1");
+  };
+  const s = await openSession({ host: "h.net", fetch: f, storage: mem(), retries: 0 });
+  assert.equal(s.controller, "https://c.net/r");
+  assert.equal(seen[1].cookie, "route=pod-7; x=1");
+});
+
+test("a 404 on start retries with a fresh instance", async () => {
+  let creates = 0;
+  const f = async (url) => {
+    if (url.includes("/api/instance?")) return res({ sessionId: "S" + ++creates });
+    if (url.includes("/start")) return url.includes("/S1/") ? res("instance not found", 404) : res({ controllerUrl: "https://c.net/r" });
+    return res("v1");
+  };
+  const s = await openSession({ host: "h", fetch: f, storage: mem(), retries: 1 });
+  assert.equal(s.sessionId, "S2");
+});
+
+test("start follows the url the create call was redirected to", async () => {
+  const urls = [];
+  const f = async (url) => {
+    urls.push(url);
+    if (url.includes("/instance?")) return { ...res({ sessionId: "S" }), url: "https://runner-3.net/api/instance?clientId=x" };
+    if (url.includes("/start")) return res({ controllerUrl: "https://c.net/r" });
+    return res("v1");
+  };
+  await openSession({ host: "h.net", fetch: f, storage: mem(), retries: 0 });
+  assert.ok(urls[1].startsWith("https://runner-3.net/api/instance/S/start"));
+});
+
+test("withCookies parses a single comma-joined Set-Cookie header", async () => {
+  let sent;
+  const f = withCookies(async (u, i) => { sent = i.headers; return { ok: true, status: 200, headers: new Headers([["set-cookie", "a=1; Path=/"]]) }; });
+  await f("https://x/1"); await f("https://x/2");
+  assert.equal(sent.Cookie, "a=1");
 });

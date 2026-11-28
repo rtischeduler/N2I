@@ -56,42 +56,85 @@ async function json(res, what) {
   try { return JSON.parse(text); } catch { throw new Error(`${what}: server did not return JSON (${text.slice(0, 80)})`); }
 }
 
-export async function openSession({ host, runnerConfig = "games", fetch: f, storage, timeoutMs = 60000, log = () => {} }) {
-  const id = clientId(storage);
-  const headers = { Accept: "application/json", "Content-Type": "application/json" };
-  const make = (url, method) => f(url, { method, headers, signal: AbortSignal.timeout(timeoutMs) });
 
-  log("session: creating instance on", host);
-  const inst = await json(await make(apiUrl(host, "/instance") + query({ clientId: id }), "POST"), "create instance");
-  if (!inst.sessionId) throw new Error("create instance: no sessionId in response");
-
-  log("session: starting", inst.sessionId);
-  const startUrl = apiUrl(host, `/instance/${inst.sessionId}/start`) + query({ runnerConfig, clientId: inst.clientId || id, connectionId: inst.connectionId });
-  const start = await json(await make(startUrl, "POST"), "start instance");
-  if (!start.controllerUrl) throw new Error("start instance: no controllerUrl in response");
-
-  const controller = absoluteRunnerUrl(start.controllerUrl, host);
-  let version;
-  try {
-    version = (await (await f(`${controller}/static/version`, { signal: AbortSignal.timeout(15000) })).text()).trim();
-  } catch (e) { log("session: no version", e?.message || e); }
-
-  const commonBase = start.imagesCommonBaseUrl;
-  return {
-    sessionId: inst.sessionId, connectionId: start.connectionId || inst.connectionId, clientId: start.clientId || inst.clientId || id,
-    controller, version, iceServer: start.iceServer,
-    ctx: {
-      URL: `${wsUrl(controller)}/ws`, audioURL: `${wsUrl(controller)}/ws/audio`,
-      STATIC_BASE_URL: `${controller}/static/`, IMAGES_BASE_URL: `${controller}/static/images/`,
-      ...(commonBase && { IMAGES_COMMON_BASE_URL: commonBase }),
-      restored: false, iceServer: start.iceServer, connectionId: start.connectionId || inst.connectionId, clientId: start.clientId || inst.clientId || id,
-      ...(version && { pip3dLibsVersion: version }),
-    },
+// The backend ties /start to the instance created by the previous call (sticky routing, the
+// original page sends withCredentials). libcurl.fetch does not carry cookies between calls,
+// so keep a tiny per-session jar and replay it ourselves.
+export function withCookies(f, log = () => {}) {
+  const jar = new Map();
+  const names = (r) => {
+    const h = r.headers;
+    if (!h) return [];
+    if (typeof h.getSetCookie === "function") return h.getSetCookie();
+    const v = h.get?.("set-cookie");
+    return v ? v.split(/,(?=\s*[^;,=\s]+=)/) : [];
+  };
+  return async (url, init = {}) => {
+    const headers = { ...(init.headers || {}) };
+    if (jar.size) headers.Cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const r = await f(url, { ...init, headers, credentials: "include" });
+    const got = names(r);
+    for (const c of got) { const m = /^\s*([^=;\s]+)=([^;]*)/.exec(c); if (m) jar.set(m[1], m[2]); }
+    log(`http ${init.method || "GET"} ${url.replace(/\?.*/, "")} -> ${r.status}${r.url && r.url !== url ? ` (final ${r.url.replace(/\?.*/, "")})` : ""}${got.length ? ` set-cookie x${got.length}` : ""}`);
+    return r;
   };
 }
 
+export async function openSession({ host, runnerConfig = "games", fetch: rawFetch, storage, timeoutMs = 60000, log = () => {}, retries = 2 }) {
+  const id = clientId(storage);
+  const headers = { Accept: "application/json", "Content-Type": "application/json" };
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const f = withCookies(rawFetch, log); // fresh jar per attempt: a new instance, a new routing cookie
+    const make = (url, method) => f(url, { method, headers, signal: AbortSignal.timeout(timeoutMs) });
+    try {
+      log(`session: creating instance on ${host}${attempt ? ` (attempt ${attempt + 1})` : ""}`);
+      const createRes = await make(apiUrl(host, "/instance") + query({ clientId: id }), "POST");
+      const inst = await json(createRes, "create instance");
+      log("session: instance", { keys: Object.keys(inst), sessionId: inst.sessionId });
+      if (!inst.sessionId) throw new Error("create instance: no sessionId in response");
+
+      // If the API redirected us (load balancer / runner host), keep talking to wherever we ended up.
+      const final = createRes.url || "";
+      const base = final.includes("/instance") ? final.slice(0, final.indexOf("/instance")) : apiUrl(host);
+
+      log("session: starting", inst.sessionId);
+      const startUrl = `${base}/instance/${inst.sessionId}/start` + query({ runnerConfig, clientId: inst.clientId || id, connectionId: inst.connectionId });
+      const start = await json(await make(startUrl, "POST"), "start instance");
+      if (!start.controllerUrl) throw new Error("start instance: no controllerUrl in response");
+
+      const controller = absoluteRunnerUrl(start.controllerUrl, host);
+      let version;
+      try {
+        version = (await (await f(`${controller}/static/version`, { signal: AbortSignal.timeout(15000) })).text()).trim();
+      } catch (e) { log("session: no version", e?.message || e); }
+
+      const commonBase = start.imagesCommonBaseUrl;
+      const cid = start.clientId || inst.clientId || id;
+      const conn = start.connectionId || inst.connectionId;
+      return {
+        sessionId: inst.sessionId, connectionId: conn, clientId: cid, controller, version, iceServer: start.iceServer, apiBase: base,
+        ctx: {
+          URL: `${wsUrl(controller)}/ws`, audioURL: `${wsUrl(controller)}/ws/audio`,
+          STATIC_BASE_URL: `${controller}/static/`, IMAGES_BASE_URL: `${controller}/static/images/`,
+          ...(commonBase && { IMAGES_COMMON_BASE_URL: commonBase }),
+          restored: false, iceServer: start.iceServer, connectionId: conn, clientId: cid,
+          ...(version && { pip3dLibsVersion: version }),
+        },
+      };
+    } catch (e) {
+      lastErr = e;
+      const retryable = /HTTP (404|5\d\d)/.test(String(e?.message));
+      log(`session attempt ${attempt + 1} failed: ${e?.message || e}${retryable && attempt < retries ? " - retrying" : ""}`);
+      if (!retryable) break;
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
 export async function sendEvent({ host, session, type, data = {}, fetch: f }) {
-  const url = apiUrl(host, `/instance/${session.sessionId}/event`) + query({ connectionId: session.connectionId, clientId: session.clientId });
+  const url = `${session.apiBase || apiUrl(host)}/instance/${session.sessionId}/event` + query({ connectionId: session.connectionId, clientId: session.clientId });
   return f(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, data }) });
 }
 
