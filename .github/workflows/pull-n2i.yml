@@ -5,7 +5,7 @@ on:
       start_url:
         description: Page to start pulling from
         required: true
-        default: "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/index.html?customer=demo-microgdefault: https://deepai.org/machine-learning-model/text2imgdeeplinksURI=https://www.google.comdefault: https://deepai.org/machine-learning-model/text2imgdeeplinksApp=com.android.chromedefault: https://deepai.org/machine-learning-model/text2imgquotaBytes=89000000default: https://deepai.org/machine-learning-model/text2imgjitterBufferMin=0default: https://deepai.org/machine-learning-model/text2imgjitterBufferMax=3default: https://deepai.org/machine-learning-model/text2imgjitterBufferTolerance=2default: https://deepai.org/machine-learning-model/text2imgjitterBufferFactor=50"
+        default: "https://minio-shared-ff.n2i-cache.xyz/superapp/pages/master/index.html?customer=demo-microg&deeplinksURI=https://www.google.com&deeplinksApp=com.android.chrome&quotaBytes=89000000&jitterBufferMin=0&jitterBufferMax=3&jitterBufferTolerance=2&jitterBufferFactor=50"
       out_dir:
         description: Folder in the repo for the results
         required: true
