@@ -28,7 +28,9 @@ function tile(app) {
   li.innerHTML = `<img alt=""><span></span>`;
   li.querySelector("span").textContent = app.label || "";
   if (app.icon) getImage(li.querySelector("img"), assetUrl(customer, app.icon));
+  li.tabIndex = 0;
   li.addEventListener("click", () => launch(app));
+  li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); launch(app); } });
   return li;
 }
 
@@ -43,12 +45,7 @@ function section(label, apps) {
 }
 
 function render() {
-  const t = store.theme || {};
-  const root = document.documentElement.style;
-  if (t.textColor) root.setProperty("--text", t.textColor);
-  if (t.backgroundColor) root.setProperty("--bg", t.backgroundColor);
-  if (t.headerBackgroundColor) root.setProperty("--head-bg", t.headerBackgroundColor);
-  if (t.headerTextColor) root.setProperty("--head-text", t.headerTextColor);
+  // The store ships a light theme; this build is always dark, so store colours are ignored.
   document.title = `[${customer}] Web App`;
   $("#title").textContent = store.name || customer;
   if (store.logo) getImage($("#logo"), assetUrl(customer, store.logo));
@@ -59,10 +56,41 @@ function render() {
   try { last = JSON.parse(localStorage.getItem("lastPlayed") || "[]"); } catch {}
   const known = appsOf(store);
   last = last.filter((a) => known.some((k) => k.href === a.href && k.label === a.label));
-  if ((store.jumpBack ?? true) && last.length) section("Jump back in", last);
+  if ((store.jumpBack ?? true) && last.length) {
+    section("Jump back in", last);
+    const jb = $("#content").lastElementChild;
+    $("#content").prepend(jb);
+  }
+}
+
+let pf = null, watchdog = null, lastApp = null;
+
+function showOverlay(text, { error = false, progress = null } = {}) {
+  const o = $("#overlay");
+  o.hidden = false;
+  o.classList.toggle("error", error);
+  $("#overlay-text").textContent = text;
+  $("#bar").style.width = progress == null ? "" : `${Math.round(progress * 100)}%`;
+  $("#retry").hidden = !error;
+}
+
+function closeStage() {
+  clearTimeout(watchdog);
+  if (pf) {
+    try { proxy.sandstone.network.end_streams_for([pf.rpc_target?.target].filter(Boolean)); } catch {}
+    try { proxy.sandstone.network.clean_ws_connections(pf.id); } catch {}
+    try { delete proxy.sandstone.controller.iframes[pf.id]; } catch {}
+    pf.iframe.remove();
+    pf = null;
+  }
+  $("#stage").hidden = true;
+  $("#overlay").hidden = true;
+  document.body.classList.remove("playing");
 }
 
 async function launch(app) {
+  lastApp = app;
+  closeStage();
   if (!best && store.alternatives) {
     say("Searching best server…");
     best = await pickServer(store.alternatives);
@@ -72,17 +100,38 @@ async function launch(app) {
   const url = launchUrl(href, app, { customer, status: flag("status"), graph: flag("graph"), miniapps: params.has("miniapps") });
   $("#launch").textContent = url;
   remember(app);
-  say(`Loading ${app.label || "stream"} through the proxy…`);
-  const res = await proxy.fetch(url);
-  const html = await res.text();
-  log("stream page", res.status, html.length, "bytes");
-  const base = `<base href="${(res.url || url).replace(/"/g, "&quot;")}">`;
-  $("#stage").hidden = false;
-  $("#frame").srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head([^>]*)>/i, `<head$1>${base}`) : base + html;
   say("");
+
+  // Sandstone's ProxyFrame rewrites the stream page and routes its scripts, fetches and
+  // websockets through the proxy. The old code dropped the raw HTML into an iframe
+  // (srcdoc + <base>), so every sub-request bypassed the proxy and the page stayed black.
+  pf = new proxy.sandstone.controller.ProxyFrame();
+  pf.iframe.id = "frame";
+  $("#stage").appendChild(pf.iframe);
+  $("#stage").hidden = false;
+  $("#stage-title").textContent = app.label || "Stream";
+  document.body.classList.add("playing");
+  showOverlay(`Starting ${app.label || "stream"}…`, { progress: 0.02 });
+
+  const mine = pf;
+  mine.on_progress = (v, t) => { if (pf === mine) showOverlay(t ? `${t}…` : "Loading…", { progress: v }); };
+  mine.on_load = () => log("stream page loaded", mine.url?.href);
+  mine.on_ready = () => { if (pf === mine) { clearTimeout(watchdog); $("#overlay").hidden = true; } };
+  watchdog = setTimeout(() => {
+    if (pf === mine) showOverlay("This is taking a while. The server may be busy or blocked.", { error: true });
+  }, 45000);
+
+  try {
+    await mine.navigate_to(url);
+  } catch (e) {
+    console.error(e);
+    if (pf === mine) showOverlay(`Could not start the stream: ${e.message || e}`, { error: true });
+  }
 }
 
-$("#back").addEventListener("click", () => { $("#stage").hidden = true; $("#frame").srcdoc = ""; });
+$("#back").addEventListener("click", closeStage);
+$("#retry").addEventListener("click", () => { if (lastApp) launch(lastApp); });
+$("#fs").addEventListener("click", () => { const el = $("#stage"); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); });
 $("#direct").addEventListener("click", () => { const u = $("#launch").textContent; if (u) window.open(u, "_blank"); });
 
 try {
