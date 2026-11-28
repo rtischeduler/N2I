@@ -81,33 +81,64 @@ export function withCookies(f, log = () => {}, { manual = true } = {}) {
   };
 }
 
-export async function openSession(opts) {
-  const sessionRef = { current: null };
-  const out = await openSessionInner({ ...opts, sessionRef });
-  return out;
+// Read the host's own config.js (the games host keeps its settings there) without running it.
+export async function probeConfig({ host, fetch: f, log = () => {} }) {
+  try {
+    const r = await f(`https://${host}/config.js`, { signal: AbortSignal.timeout(10000) });
+    const text = await r.text();
+    log(`config.js -> ${r.status}, ${text.length} bytes: ${text.slice(0, 160).replace(/\s+/g, " ")}`);
+    if (!r.ok) return {};
+    const m = /["']?runnerConfig["']?\s*:\s*["']([^"']+)["']/.exec(text);
+    const api = /["']?apiRootPath["']?\s*:\s*["']([^"']+)["']/.exec(text);
+    return { runnerConfig: m?.[1], apiRootPath: api?.[1] };
+  } catch (e) { log("config.js unavailable:", e?.message || e); return {}; }
 }
 
-async function openSessionInner({ sessionRef, host, runnerConfig = "games", fetch: rawFetch, newFetch, storage, timeoutMs = 60000, log = () => {}, retries = 2 }) {
+// runnerConfig is only sent when the host config defines one, and the games host may not use
+// the demo name, so try the plausible values in order (undefined = leave it out of the query).
+export const runnerCandidates = ({ configured, pkg, preferred } = {}) =>
+  [...new Set([preferred, configured, undefined, pkg, "games"])];
+
+export async function openSession(opts) {
+  const list = opts.runnerConfigs || [opts.runnerConfig ?? "games"];
+  let lastErr;
+  const tried = [];
+  for (const runnerConfig of list) {
+    try {
+      const out = await openSessionOnce({ ...opts, runnerConfig });
+      out.runnerConfig = runnerConfig;
+      return out;
+    } catch (e) {
+      lastErr = e;
+      tried.push(runnerConfig ?? "(none)");
+      if (!/HTTP 404/.test(String(e?.message))) break; // only a 404 means "wrong runner name, try the next"
+    }
+  }
+  if (tried.length > 1) lastErr.message += ` (tried runnerConfig: ${tried.join(", ")})`;
+  throw lastErr;
+}
+
+async function openSessionOnce({ host, runnerConfig, fetch: rawFetch, newFetch, storage, timeoutMs = 60000, log = () => {}, retries = 1 }) {
   const id = clientId(storage);
   const headers = { Accept: "application/json", "Content-Type": "application/json" };
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    // Fresh cookie jar per attempt (a new instance gets a new routing cookie). Prefer a real
-    // cookie-enabled session (libcurl HTTPSession); fall back to replaying cookies by hand.
+    // Fresh cookie jar per attempt. Never close the session here: closing a libcurl session with a
+    // request still unwinding crashes its wasm ("memory access out of bounds").
     const sess = newFetch ? newFetch() : null;
     const f = sess ? withCookies(sess.fetch, log, { manual: false }) : withCookies(rawFetch, log);
-    sessionRef.current = sess;
     const make = (url, method) => f(url, { method, headers, signal: AbortSignal.timeout(timeoutMs) });
+    let base = apiUrl(host), inst;
     try {
-      log(`session: creating instance on ${host}${attempt ? ` (attempt ${attempt + 1})` : ""}`);
+      log(`session: creating instance on ${host}, runnerConfig=${runnerConfig ?? "(none)"}${attempt ? ` (retry ${attempt})` : ""}`);
       const createRes = await make(apiUrl(host, "/instance") + query({ clientId: id }), "POST");
-      const inst = await json(createRes, "create instance");
-      log("session: instance", { keys: Object.keys(inst), sessionId: inst.sessionId });
+      inst = await json(createRes, "create instance");
+      log("session: instance", inst);
       if (!inst.sessionId) throw new Error("create instance: no sessionId in response");
 
       // If the API redirected us (load balancer / runner host), keep talking to wherever we ended up.
       const final = createRes.url || "";
-      const base = final.includes("/instance") ? final.slice(0, final.indexOf("/instance")) : apiUrl(host);
+      if (final.includes("/instance")) base = final.slice(0, final.indexOf("/instance"));
 
       log("session: starting", inst.sessionId);
       const startUrl = `${base}/instance/${inst.sessionId}/start` + query({ runnerConfig, clientId: inst.clientId || id, connectionId: inst.connectionId });
@@ -135,11 +166,18 @@ async function openSessionInner({ sessionRef, host, runnerConfig = "games", fetc
       };
     } catch (e) {
       lastErr = e;
-      const retryable = /HTTP (404|5\d\d)/.test(String(e?.message));
-      log(`session attempt ${attempt + 1} failed: ${e?.message || e}${retryable && attempt < retries ? " - retrying" : ""}`);
-      try { sess?.close?.(); } catch {}
-      if (!retryable) break;
-      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      const msg = String(e?.message);
+      if (/HTTP 404/.test(msg) && inst?.sessionId) {
+        // What does the server think of the instance we just made? Helps tell "wrong runner" from "no such instance".
+        try {
+          const r = await f(`${base}/instance/${inst.sessionId}` + query({ runnerConfig, clientId: inst.clientId || id, connectionId: inst.connectionId }), { headers });
+          log(`probe GET instance -> ${r.status} ${(await r.text()).slice(0, 160)}`);
+        } catch (pe) { log("probe GET instance failed:", pe?.message || pe); }
+      }
+      const retry = /HTTP 5\d\d/.test(msg) && attempt < retries;
+      log(`session attempt failed: ${msg}${retry ? " - retrying" : ""}`);
+      if (!retry) break;
+      await new Promise((r) => setTimeout(r, 800));
     }
   }
   throw lastErr;
@@ -198,9 +236,16 @@ export class Stream {
   }
 
   async connect({ host, game, canvas, view, runnerConfig, onState = () => {} }) {
+    const KEY = `N2I_RUNNER_${host}`;
+    let preferred; try { preferred = this.storage?.getItem(KEY) ?? globalThis.localStorage?.getItem(KEY) ?? undefined; if (preferred === "") preferred = undefined; } catch {}
     this.host = host;
     onState("Creating session", 0.1);
-    this.session = await openSession({ host, runnerConfig, fetch: this.f, newFetch: this.newFetch, storage: this.storage, log: this.log });
+    const probed = await probeConfig({ host, fetch: this.f, log: this.log });
+    const runnerConfigs = runnerCandidates({ configured: runnerConfig ?? probed.runnerConfig, pkg: game.package, preferred });
+    this.log("runnerConfig candidates:", runnerConfigs.map((r) => r ?? "(none)").join(", "));
+    this.session = await openSession({ host, runnerConfigs, fetch: this.f, newFetch: this.newFetch, storage: this.storage, log: this.log });
+    try { globalThis.localStorage?.setItem(KEY, this.session.runnerConfig ?? ""); } catch {}
+    this.log("session ready, runnerConfig =", this.session.runnerConfig ?? "(none)");
     if (this.closed) return;
     const { ctx, version } = this.session;
     const commonBase = ctx.IMAGES_COMMON_BASE_URL;
@@ -263,7 +308,6 @@ export class Stream {
 
   async close() {
     this.closed = true;
-    try { this.session?.http?.close?.(); } catch {}
     try { await globalThis.n2iDisconnectPip3d?.(this.pip); } catch {}
     try { this.pip?.close?.(); } catch {}
     globalThis.pip3d_ctx = undefined;

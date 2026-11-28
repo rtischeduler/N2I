@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { withCookies, openSession, appPacket, absoluteRunnerUrl, wsUrl, stunTurn, query, pip3dSettings, loadLibs, sendEvent } from "../Assets/n2i-client.mjs";
+import { withCookies, probeConfig, runnerCandidates, openSession, appPacket, absoluteRunnerUrl, wsUrl, stunTurn, query, pip3dSettings, loadLibs, sendEvent } from "../Assets/n2i-client.mjs";
 import { readFileSync } from "node:fs";
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -111,15 +111,42 @@ test("start only works when the routing cookie from create is replayed", async (
   assert.equal(seen[1].cookie, "route=pod-7; x=1");
 });
 
-test("a 404 on start retries with a fresh instance", async () => {
-  let creates = 0;
-  const f = async (url) => {
-    if (url.includes("/api/instance?")) return res({ sessionId: "S" + ++creates });
-    if (url.includes("/start")) return url.includes("/S1/") ? res("instance not found", 404) : res({ controllerUrl: "https://c.net/r" });
+test("a 404 on start moves on to the next runnerConfig candidate with a fresh instance", async () => {
+  const seen = [];
+  const f = async (url, init = {}) => {
+    if (url.includes("/api/instance?")) return res({ sessionId: "S" + (seen.length + 1) });
+    if (url.includes("/start")) { const rc = new URL(url).searchParams.get("runnerConfig"); seen.push(rc); return rc === "com.good.app" ? res({ controllerUrl: "https://c.net/r" }) : res("instance not found", 404); }
+    if (/\/api\/instance\/S\d+\?/.test(url)) return res("nope", 404);
     return res("v1");
   };
-  const s = await openSession({ host: "h", fetch: f, storage: mem(), retries: 1 });
-  assert.equal(s.sessionId, "S2");
+  const s = await openSession({ host: "h", fetch: f, storage: mem(), runnerConfigs: ["games", undefined, "com.good.app"] });
+  assert.deepEqual(seen, ["games", null, "com.good.app"]);
+  assert.equal(s.runnerConfig, "com.good.app");
+  assert.equal(s.sessionId, "S3");
+});
+
+test("all runner candidates failing reports what was tried", async () => {
+  const f = async (url) => (url.includes("/api/instance?") ? res({ sessionId: "S" }) : url.includes("/start") ? res("instance not found", 404) : res("x", 404));
+  await assert.rejects(openSession({ host: "h", fetch: f, storage: mem(), runnerConfigs: ["a", undefined] }), /tried runnerConfig: a, \(none\)/);
+});
+
+test("non-404 errors do not walk the candidate list", async () => {
+  let creates = 0;
+  const f = async () => { creates++; return res("denied", 403); };
+  await assert.rejects(openSession({ host: "h", fetch: f, storage: mem(), runnerConfigs: ["a", "b", "c"] }), /HTTP 403/);
+  assert.equal(creates, 1);
+});
+
+test("runnerCandidates dedupes and orders preferred, configured, none, package, games", () => {
+  assert.deepEqual(runnerCandidates({ configured: "x", pkg: "com.p", preferred: "x" }), ["x", undefined, "com.p", "games"]);
+  assert.deepEqual(runnerCandidates({ pkg: "games" }), [undefined, undefined].slice(0, 0).concat([undefined, "games"]));
+});
+
+test("probeConfig extracts runnerConfig from config.js and never throws", async () => {
+  const f = async () => res('export default { "runnerConfig": "gles3", apiRootPath: "/x/" }');
+  assert.deepEqual(await probeConfig({ host: "h", fetch: f }), { runnerConfig: "gles3", apiRootPath: "/x/" });
+  assert.deepEqual(await probeConfig({ host: "h", fetch: async () => { throw new Error("boom"); } }), {});
+  assert.deepEqual(await probeConfig({ host: "h", fetch: async () => res("no", 404) }), {});
 });
 
 test("start follows the url the create call was redirected to", async () => {

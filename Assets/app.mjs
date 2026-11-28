@@ -19,7 +19,7 @@ const log = (...a) => {
 window.addEventListener("error", (e) => log("window error:", e.message));
 window.addEventListener("unhandledrejection", (e) => log("unhandled:", e.reason?.message || String(e.reason)));
 
-const BUILD = "5";
+const BUILD = "6";
 $("#build").textContent = `build ${BUILD}`;
 log("build", BUILD);
 let proxy, catalog, stream = null, current = null;
