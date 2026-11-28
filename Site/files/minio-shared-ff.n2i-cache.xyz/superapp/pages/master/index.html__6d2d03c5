@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <title>Super App v2</title>
+    <meta name="viewport" content="width=375, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="viewport" content="width=device-width, user-scalable=no" />
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FD6FTZEP8B"></script>
+    <script>
+      const env = "production";
+      const addPwaManifest = (url, customer) => {
+        console.log(`addPwaManifest, url =, ${url}, customer = ${customer}, wndow.location.href = ${window.location.href}`);
+        const manifest = {
+          id: `/?customer=${customer}`,
+          short_name: customer,
+          name: `The ${customer} web app catalog`,
+          description: 'This webapp displays a list of cloud games.',
+          prompt_message: `Add a shortcut to the home screen to easily access the ${customer} web app catalog`,
+          icons: [
+            {
+              src: `${url}/favicon.ico`,
+              sizes: '16x16',
+              type: 'image/png',
+            },
+            {
+              src: `${url}/apple-icon-180x180.png`,
+              sizes: '180x180',
+              type: 'image/png',
+            },
+          ],
+          start_url: window.location.href,
+          display: 'fullscreen',
+          theme_color: '#000000',
+          background_color: '#ffffff',
+          edge_side_panel: {
+            preferred_width: 480,
+          },
+          // dir: 'left',
+          lang: 'en-US',
+          orientation: 'any',
+        };
+
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = `data:application/json;base64,${btoa(JSON.stringify(manifest))}`;
+        document.head.appendChild(manifestLink);
+      };
+
+      const addBrowserIcons = (url) => {
+        console.log('addBrowserIcons, url =', url);
+        // Favicon
+        const appleIconLink = document.createElement('link');
+        appleIconLink.setAttribute('rel', 'apple-touch-icon');
+        appleIconLink.setAttribute('href', `${url}/apple-icon-180x180.png`);
+        document.head.append(appleIconLink);
+        // Apple Icon
+        const favIconLink = document.createElement('link');
+        favIconLink.setAttribute('rel', 'icon');
+        favIconLink.setAttribute('type', 'image/svg+xml');
+        favIconLink.setAttribute('href', `${url}/favicon.ico`);
+        document.head.append(favIconLink);
+      };
+
+      const addExtraStylesheet = (url) => {
+        console.log('addExtraStylesheet, url =', url);
+        // Apple Icon
+        const link = document.createElement('link');
+        link.setAttribute('rel', 'stylesheet');
+        link.setAttribute('href', `${_customer}/override.css`);
+        document.head.append(link);
+      };
+
+      const _customer = new URLSearchParams(window.location.search).get('customer');
+      const path = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+
+      if (_customer) {
+        const url = `${path}/${_customer}`;
+
+        addBrowserIcons(url);
+        addPwaManifest(url, _customer);
+        addExtraStylesheet(url);
+      } else {
+        console.log('no customer');
+      }
+      if (env === 'production') {
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-FD6FTZEP8B');
+        function initApollo() {
+          console.log('initApollo');
+          var n = Math.random().toString(36).substring(7),
+            o = document.createElement('script');
+          (o.src = 'https://assets.apollo.io/micro/website-tracker/tracker.iife.js?nocache=' + n),
+            (o.async = !0),
+            (o.defer = !0),
+            (o.onload = function () {
+              window.trackingFunctions.onLoad({ appId: '6675606203b9f5038db00b9d' });
+            }),
+            document.head.appendChild(o);
+        }
+
+        const addHubspot = () => {
+          console.log('addHubspot');
+          // addHubspot
+          const script = document.createElement('script');
+          script.setAttribute('type', 'text/javascript');
+          script.id = 'hs-script-loader';
+          script.setAttribute('async', 'true');
+          script.setAttribute('defer', 'true');
+          script.src = '//js-eu1.hs-scripts.com/25308584.js';
+          document.head.append(script);
+        };
+
+        initApollo();
+        addHubspot();
+      }
+    </script>
+    <link rel="stylesheet" href="./owlcarousel/owl.carousel.min.css" />
+    <link rel="stylesheet" href="./owlcarousel/owl.theme.default.min.css" />
+    <link rel="stylesheet" href="./banner-ios/swiper-bundle.min.css">
+
+    <script type="module" crossorigin src="./assets/index-C72LKtXP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CCOrt-de.css">
+  </head>
+  <body>
+    <div id="main"></div>
+    <script src="./banner-ios/swiper-bundle.min.js"></script>
+  </body>
+
+  <script src="./jquery-3.7.1.min.js"></script>
+  <script src="./owlcarousel/owl.carousel.min.js"></script>
+
+</html>
