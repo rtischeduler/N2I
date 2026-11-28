@@ -1,0 +1,2 @@
+try{let e=typeof window<`u`?window:typeof global<`u`?global:typeof globalThis<`u`?globalThis:typeof self<`u`?self:{},t=new e.Error().stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]=`8e5e8cb7-b896-4816-a7db-ecd8549ad796`,e._sentryDebugIdIdentifier=`sentry-dbid-8e5e8cb7-b896-4816-a7db-ecd8549ad796`)}catch(e){}function e(){return Promise.all([importScript(`encoding-indexes.min.js`),importScript(`encoding.min.js`)])}export{e as init};
+//# sourceMappingURL=text-encoding-DJhX1AKa.js.map

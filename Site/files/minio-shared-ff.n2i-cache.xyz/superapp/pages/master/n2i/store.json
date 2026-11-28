@@ -1,0 +1,102 @@
+{
+  "version": "1.15",
+  "name": "nothing2install",
+  "logo": "icons/n2i.png",
+  "theme": {
+    "headerBackgroundColor": "white",
+    "backgroundColor": "white",
+    "textColor": "black",
+    "headerTextColor": "black"
+  },
+  "alternatives": {
+    "match": "ud-gles3games.demo.n2i.xyz",
+    "replace": [
+      "ud-gles3games.kvm-fsn1.k8s.n2i.io",
+      "ud-gles3games.shared-osj.k8s.n2i.io",
+      "ud-gles3games.shared-oab.k8s.n2i.io",
+      "ud-gles3games.shared-oto.k8s.n2i.io",
+      "ud-gles3games.shared-omu.k8s.n2i.io",
+      "ud-gles3games.shared-ojs.k8s.n2i.io",
+      "ud-gles3games.shared-oma.k8s.n2i.io"
+    ],
+    "pinger": "wss://ud-gles3games.demo.n2i.xyz/api/pinger"
+  },
+  "categories": [
+    {
+      "label": "All Games",
+      "apps": [
+        {
+          "label": "Match Masters",
+          "icon": "icons/mm.webp",
+          "href": "https://play.matchmasters.com/"
+        },
+        {
+          "label": "Subway Surfers",
+          "icon": "icons/subway.jpg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.kiloo.subwaysurf&quotaBytes=89000000&jitterBufferMin=0&deeplinksService=true"
+        },
+         {
+          "label": "Need for Speed",
+          "icon": "icons/nfs.png",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.ea.game.nfs14_row&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect&jitterBufferMin=0"
+        },
+        {
+          "label": "Call Of Duty",
+          "icon": "icons/cod.jpg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.activision.callofduty.shooter&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect&jitterBufferMin=0"
+        },
+        {
+          "label": "Alto's adventure",
+          "icon": "icons/alto.jpg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.noodlecake.altosadventure&jitterBufferMin=0&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect"
+        },
+        {
+          "label": "Candy Crush Saga",
+          "icon": "icons/candycrush.webp",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.king.candycrushsaga&quotaBytes=89000000&jitterBufferMin=0"
+        },
+        {
+          "label": "PubG",
+          "icon": "icons/pubg.jpg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.tencent.ig&workarounds=PUBG_WORKAROUND&quotaBytes=89000000&naturalOrientation=portrait&invertNaturalOrientation&forcedNaturalOrientation&jitterBufferMin=0"
+        },
+        {
+          "label": "Mini Basketball",
+          "icon": "icons/minibask.jpeg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.miniclip.minibasketball&quotaBytes=89000000&jitterBufferMin=0&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect"
+        },
+    {
+          "label": "Rebel Racing",
+          "icon": "icons/rr.png",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.hutchgames.rebelracing&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect&jitterBufferMin=0&deeplinksService=true"
+        },
+        {
+          "label": "Asphalt Nitro",
+          "icon": "icons/asphaltnitro.webp",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksApp=com.gameloft.android.ANMP.GloftAGHM&deeplinksURI=null://&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect&compressUp=true&quotaBytes=4000000&quotaMinSwaps=4&maxSize=1280&jitterBufferMin=0"
+        },
+        {
+          "label": "Axie Infinity",
+          "icon": "icons/axie.jpg",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.axieinfinity.mystic&quotaBytes=89000000&jitterBufferMin=0&naturalOrientation=landscape&forcedNaturalOrientation&autofitOnConnect"
+        },
+        {
+          "label": "Toca Boca World",
+          "icon": "icons/toca.png",
+          "href": "https://ud-gles3games.demo.n2i.xyz/?deeplinksURI=null://&deeplinksApp=com.tocaboca.tocalifeworld&quotaBytes=89000000&naturalOrientation=portrait&invertNaturalOrientation&forcedNaturalOrientation&jitterBufferMin=0&deeplinksService=true"
+        },
+        {
+          "label": "Homepage",
+          "icon": "icons/nothing2install.png",
+          "href": "https://www.nothing2install.com/"
+        },
+        {
+          "label": "Contact Us",
+          "icon": "icons/contactus.png",
+          "href": "https://meetings-eu1.hubspot.com/morgan-dinkel/sales-team"
+        }
+
+      ]
+    }
+  ]
+}

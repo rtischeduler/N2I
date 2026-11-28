@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html id="n2i-html">
+    <head>
+        <title></title>
+        <meta charset="UTF-8">
+        <!-- allow webapp on Safari iOS -->
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="mobile-web-app-capable" content="yes">
+        <!-- disable zoom (not working on Chrome iOS) -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+        <!-- disable Google Read Aloud requests -->
+        <meta name="google" content="nopagereadaloud">
+        <!-- disable robot rendering -->
+        <meta name="robots" content="notranslate, nosnippet">
+        <style>
+            body {
+                display: none;  /* hide body until CSS is loaded */
+            }
+        </style>
+        
+        <script type="text/javascript">
+            function onerror(event) {
+                var el = event.target;
+                if (el?.tagName === 'SCRIPT' && el?.type === 'module') {
+                    console.error("pip3d-frontend entry failed to load, reloading in 1s");
+                    setTimeout(() => location.reload(true), 1000);
+                }
+            }
+            addEventListener("error", onerror, true);
+            addEventListener("n2i_config_loaded", () => {
+                removeEventListener("error", onerror, true);
+            });
+            globalThis.n2iImmutableAssets = {"ad_network/crazygames":"assets/ad_network/crazygames-DPgLErgN.js","ad_network/dummy":"assets/ad_network/dummy-vp9m4AAA.js","ad_network/gamedistribution":"assets/ad_network/gamedistribution-Bj5Vg7MZ.js","ad_network/h5":"assets/ad_network/h5-Cz_eQUZj.js","ad_network/poki":"assets/ad_network/poki-aldE94L2.js","ad_network/yandex":"assets/ad_network/yandex-DgpabSUR.js","addons/click-on-connect":"assets/addons/click-on-connect-BFkF4gqp.js","addons/custom":"addons/custom.js","addons/debug":"assets/addons/debug-BcM1cERp.js","addons/device_input_simulator":"assets/addons/device_input_simulator-BVeL05Am.js","addons/facebook_login":"assets/addons/facebook_login-BMlKOngc.js","addons/finger":"assets/addons/finger-B817r9OZ.js","addons/finger.css":"assets/finger-BlSXy1I0.css","addons/google":"assets/addons/google-DLT4XqUW.js","addons/graph":"assets/addons/graph-Bef3kCWt.js","addons/graph.css":"assets/graph-CYKVMLIA.css","addons/infos":"assets/addons/infos-ByBriRL_.js","addons/meta-ad-swipe-up":"assets/addons/meta-ad-swipe-up-CD06d3XH.js","addons/meta-ad-swipe-up.css":"assets/meta-ad-swipe-up-CHaYUW8M.css","addons/miniapps":"assets/addons/miniapps-thJlOqoE.js","addons/paypal":"assets/addons/paypal-CHCShcLs.js","addons/playable_ad_applovin":"assets/addons/playable_ad_applovin-DNYaBqTK.js","addons/playable_ad_mintegral":"assets/addons/playable_ad_mintegral-caJfnW2u.js","addons/simulate-keys":"assets/addons/simulate-keys-CDYktOxR.js","addons/speedtest":"assets/addons/speedtest-0WxhhEFl.js","addons/text-encoding":"assets/addons/text-encoding-DJhX1AKa.js","backend/demo":"assets/backend/demo-rLFYngyc.js","backend/ud":"assets/backend/ud-B4u747Ir.js","player/shaka":"assets/player/shaka-nLFyQ-m5.js"};
+
+        </script>
+      <script type="module" crossorigin src="./assets/pip3d-frontend-k1_L_rWS.js"></script>
+      <link rel="modulepreload" crossorigin href="./assets/asyncToGenerator-DA4U9bmP.js">
+      <link rel="modulepreload" crossorigin href="./assets/objectSpread2-C9O1F5zh.js">
+      <link rel="modulepreload" crossorigin href="./assets/chunk-NDjJx-NN.js">
+      <link rel="modulepreload" crossorigin href="./assets/preload-helper-Dv_P_wdL.js">
+      <link rel="modulepreload" crossorigin href="./assets/utils-DQ2GHxdV.js">
+      <link rel="modulepreload" crossorigin href="./assets/cta-C4zsbTo2.js">
+      <link rel="modulepreload" crossorigin href="./assets/es-BLkwaaSz.js">
+      <link rel="stylesheet" crossorigin href="./assets/cta-DnIwn9ya.css">
+      <link rel="stylesheet" crossorigin href="./assets/pip3d-frontend-Czm2aba3.css">
+    </head>
+    <body>
+        
+    </body>
+</html>

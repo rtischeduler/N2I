@@ -1,0 +1,2 @@
+try{let e=typeof window<`u`?window:typeof global<`u`?global:typeof globalThis<`u`?globalThis:typeof self<`u`?self:{},t=new e.Error().stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]=`dcbb509a-4633-49c4-a821-bc901457a482`,e._sentryDebugIdIdentifier=`sentry-dbid-dcbb509a-4633-49c4-a821-bc901457a482`)}catch(e){}console.log(`empty custom addon loaded`);
+//# sourceMappingURL=custom.js.map

@@ -1,0 +1,39 @@
+{
+  "version": "1.15",
+  "name": "nothing2install",
+  "logo": "icons/n2i.png",
+  "theme": {
+    "headerBackgroundColor": "white",
+    "backgroundColor": "white",
+    "textColor": "black",
+    "headerTextColor": "black"
+  },
+  "alternatives": {
+    "match": "demo-microg.shared-off.k8s.n2i.io",
+    "replace": [
+      "demo-microg.shared-off.k8s.n2i.io",
+      "demo-microg.shared-oma.k8s.n2i.io",
+      "demo-microg.shared-oab.k8s.n2i.io",
+      "demo-microg.shared-osj.k8s.n2i.io",
+      "demo-microg.shared-ojs.k8s.n2i.io",
+      "demo-microg.shared-odb.k8s.n2i.io",
+      "demo-microg.shared-osg.k8s.n2i.io",
+      "demo-microg.shared-oto.k8s.n2i.io",
+      "demo-microg.shared-omu.k8s.n2i.io",
+      "demo-microg.kvm-hk1.k8s.n2i.io"
+    ],
+    "pinger": "wss://demo-microg.shared-off.k8s.n2i.io/api/pinger"
+  },
+  "categories": [
+    {
+      "label": "All Games",
+      "apps": [
+        {
+          "label": "Subway Surfers",
+          "icon": "icons/subway.jpg",
+          "href": "https://demo-microg.shared-off.k8s.n2i.io/?deeplinksURI=null://&deeplinksApp=com.kiloo.subwaysurf.barcelona&quotaBytes=89000000"
+        }
+      ]
+    }
+  ]
+}

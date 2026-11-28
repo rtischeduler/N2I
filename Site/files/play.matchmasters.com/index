@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html id="n2i-html">
+    <head>
+        <!-- disable zoom (not working on Chrome iOS) -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+        <title></title>
+        <meta charset="UTF-8">
+        <!-- allow webapp on Safari iOS -->
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="mobile-web-app-capable" content="yes">
+        <!-- disable Google Read Aloud requests -->
+        <meta name="google" content="nopagereadaloud">
+        <!-- disable robot rendering -->
+        <meta name="robots" content="notranslate, nosnippet">
+        <style>
+            body {
+                display: none;  /* hide body until CSS is loaded */
+            }
+        </style>
+        <script type="text/javascript">
+            function onerror(event) {
+                var el = event.target;
+                if (el?.tagName === 'SCRIPT' && el?.type === 'module') {
+                    console.error("pip3d-frontend entry failed to load, reloading in 1s");
+                    setTimeout(() => location.reload(true), 1000);
+                }
+            }
+            addEventListener("error", onerror, true);
+            addEventListener("n2i_config_loaded", () => {
+                removeEventListener("error", onerror, true);
+            });
+        </script>
+        <script type="text/javascript">
+            globalThis.n2iImmutableAssets = {"ad_network/crazygames":"assets/ad_network/crazygames-DPgLErgN.js","ad_network/dummy":"assets/ad_network/dummy-vp9m4AAA.js","ad_network/gamedistribution":"assets/ad_network/gamedistribution-Bj5Vg7MZ.js","ad_network/h5":"assets/ad_network/h5-Cz_eQUZj.js","ad_network/poki":"assets/ad_network/poki-aldE94L2.js","ad_network/yandex":"assets/ad_network/yandex-DgpabSUR.js","addons/click-on-connect":"assets/addons/click-on-connect-BFkF4gqp.js","addons/custom":"addons/custom.js","addons/debug":"assets/addons/debug-BcM1cERp.js","addons/device_input_simulator":"assets/addons/device_input_simulator-BVeL05Am.js","addons/facebook_login":"assets/addons/facebook_login-BMlKOngc.js","addons/finger":"assets/addons/finger-B817r9OZ.js","addons/finger.css":"assets/finger-BlSXy1I0.css","addons/google":"assets/addons/google-DLT4XqUW.js","addons/graph":"assets/addons/graph-D9wi2UE7.js","addons/graph.css":"assets/graph-CYKVMLIA.css","addons/infos":"assets/addons/infos-ByBriRL_.js","addons/meta-ad-swipe-up":"assets/addons/meta-ad-swipe-up-C4f-kqoH.js","addons/meta-ad-swipe-up.css":"assets/meta-ad-swipe-up-CHaYUW8M.css","addons/miniapps":"assets/addons/miniapps-ZKIlia1M.js","addons/paypal":"assets/addons/paypal-BNSuBOaO.js","addons/playable_ad_applovin":"assets/addons/playable_ad_applovin-DNYaBqTK.js","addons/playable_ad_mintegral":"assets/addons/playable_ad_mintegral-caJfnW2u.js","addons/simulate-keys":"assets/addons/simulate-keys-CDYktOxR.js","addons/speedtest":"assets/addons/speedtest-CJvdR04T.js","addons/text-encoding":"assets/addons/text-encoding-DJhX1AKa.js","backend/demo":"assets/backend/demo-rLFYngyc.js","backend/ud":"assets/backend/ud-Dt48DK2B.js","player/shaka":"assets/player/shaka-nLFyQ-m5.js"};
+
+            globalThis.baseConfig = JSON.parse(`{
+  "a2hs": true,
+  "a2hsPopup": {
+    "appName": "Match Masters"
+  },
+  "a2hsPrivateUrlRegex": "^n2i://a2hs(/(1|2|3|5)_games_played)?\$",
+  "a2hsRepeat": true,
+  "adClientId": "ca-pub-2925603424272047",
+  "adNetwork": "h5",
+  "adNetworkTest": false,
+  "adPrerollEvent": "n2i_gd_sdk_ready",
+  "addons": [
+    "custom"
+  ],
+  "appchargeSuccessCloseDelay": 1000,
+  "autofitOnConnect": true,
+  "backend": "ud",
+  "backupAtConnect": true,
+  "campaignId": "candivore",
+  "configSet": "default",
+  "crazyGamesQARootPath": "https://candivore.kvm-hk1.n2i-cloud.com/",
+  "crazygames": {
+    "disableRestore": true,
+    "restorePackageBackupFromCache": false,
+    "storeClientId": true
+  },
+  "cta": {
+    "afSmartScript": true,
+    "android": {
+      "name": "com.funtomic.matchmasters"
+    },
+    "apple": {
+      "id": "1138264921",
+      "name": "match-masters"
+    },
+    "banner": {
+      "enabled": true,
+      "gradient": {
+        "from": "#0066f1",
+        "to": "#ff0048"
+      },
+      "text": "Level up your matches!\\nInstall the full app."
+    },
+    "crossMax": 2,
+    "events": [
+      "n2i_disconnected",
+      "n2i_cta_trigger",
+      "n2i_show_a2hs_from_url"
+    ],
+    "gradient": {
+      "from": "#0066f1",
+      "to": "#ff0048"
+    },
+    "logo": "IMAGES_COMMON_BASE_URL/static/logo.png",
+    "message": "Want to continue your match in fullscreen?",
+    "name": "Match Masters",
+    "publisher": "by Candivore",
+    "stars": true,
+    "url": "https://matchmastersweb.onelink.me/8mSi"
+  },
+  "customConfigKeyName": "configSet",
+  "default": {
+    "customConfigKeyNames": [
+      "adNetwork"
+    ]
+  },
+  "desktop": {
+    "autofitOnConnect": false,
+    "forcedNaturalOrientation": false
+  },
+  "disableRestoreOnNavigate": false,
+  "domStyles": {
+    "n2i-dialog-img": {
+      "max-width": "50dvw"
+    },
+    "n2i-splash": {
+      "backgroundImage": "url('IMAGES_COMMON_BASE_URL/static/candivore.jpg')"
+    }
+  },
+  "drawDetectors": {
+    "home_new_user": "n=6 \\u0026 (t=28b80064a48d8c041cf6b7842abbe4bf | t=bf70b6d4ee8038a5e7674a989197950c)",
+    "invite": "t=cb400a77dab0b99d02f1f2c0d2dcc5af",
+    "progressbar": "t=a699e691d80ddfe168a96a6ead3fdb5f",
+    "skip": "n=6 \\u0026 t=cd41607c7dbbf5eaf4e9b17d54f785c3",
+    "splash_between_tutorials": "t=fec5c01d83c61d92320cd894c03297d5 \\u0026 n=6",
+    "tos": "t=0e5df855e9c3dcbf2df6b3a1bdc34e53",
+    "wait_activity": "t=4924b48bbf327c6fb7fa7f427f877cdd | t=0b3c78746b4d9ca4b9e8fc9e3ad65f6d",
+    "wolf": "n=24 \\u0026 t=285fa3e69787372b91fbcfdacd32fe7f"
+  },
+  "drawDetectorsThreshold": 20,
+  "embed": {
+    "a2hs": false,
+    "shareMode": "notify",
+    "urlOpen": [
+      [
+        "https?://www.candivore.io/privacy",
+        "iframeWithHeader"
+      ],
+      [
+        "",
+        "notify"
+      ]
+    ]
+  },
+  "envRibbon": false,
+  "environment": "prod",
+  "facebook": true,
+  "fb-instant-games": {
+    "a2hs": false,
+    "adNetwork": "dummy",
+    "cta": {
+      "enabled": false
+    },
+    "pip3dSettings": {
+      "disableDefaultGamepadHandling": true
+    },
+    "trackers": {
+      "OneSignal": {
+        "enabled": false
+      },
+      "axon": {
+        "enabled": false
+      }
+    }
+  },
+  "footerStyle": {
+    "backgroundColor": "#001c49",
+    "height": "20px",
+    "zIndex": 10
+  },
+  "footerWithSafeAreaOnly": true,
+  "forcedNaturalOrientation": true,
+  "forwardBack": true,
+  "forwardLogs": {
+    "enabled": true,
+    "events": [
+      "n2i_backend_init_end"
+    ],
+    "logLevel": 2
+  },
+  "gamedistribution": {
+    "googleTags": []
+  },
+  "graph": false,
+  "hideUntilAppStarted": true,
+  "hideUntilAppStartedTimeout": 5000,
+  "iceServer": "candivore-osj.k8s.n2i.io",
+  "iframe": {
+    "allow": "payment",
+    "enabled": true
+  },
+  "imagesCommonBaseUrl": "https://candivore-osj.n2i-cache.com/candivore-prod/images/",
+  "importScriptAsBlob": false,
+  "importTimeout": 40000,
+  "inactivityDisconnectDelay": 600000,
+  "installAdCampaign": {
+    "a2hs": false,
+    "adNetwork": "dummy",
+    "appBackupsName": "",
+    "cta": {
+      "afOneLinkURLConfig": {
+        "afParameters": {
+          "ad": {
+            "keys": [
+              "af_ad"
+            ]
+          },
+          "adSet": {
+            "keys": [
+              "af_adset"
+            ]
+          },
+          "afCustom": [
+            {
+              "keys": [
+                "af_c_id"
+              ],
+              "paramKey": "af_c_id"
+            },
+            {
+              "keys": [
+                "af_ad_id"
+              ],
+              "paramKey": "af_ad_id"
+            },
+            {
+              "keys": [
+                "af_adset_id"
+              ],
+              "paramKey": "af_adset_id"
+            },
+            {
+              "keys": [
+                "af_siteid"
+              ],
+              "paramKey": "af_siteid"
+            }
+          ],
+          "campaign": {
+            "keys": [
+              "c",
+              "utm_campaign"
+            ]
+          },
+          "mediaSource": {
+            "keys": [
+              "pid",
+              "utm_source"
+            ]
+          }
+        }
+      },
+      "enabled": true
+    },
+    "forwardBack": false,
+    "restorePackageBackupFromCache": false,
+    "returningClient": {
+      "autofitOnConnect": false,
+      "runnerConfig": "games-prewarm"
+    },
+    "sessionIdKeySuffix": "installAdCampaign",
+    "trackers": {
+      "OneSignal": {
+        "enabled": false
+      },
+      "axon": {
+        "leadEvents": [
+          "n2i_cta_click"
+        ]
+      }
+    }
+  },
+  "invisibilityDisconnectDelay": 300000,
+  "ios": {
+    "a2hsPromptIframe": "static/html/popup-a2hs-ios.html",
+    "pwa": {
+      "footerWithSafeAreaOnly": false,
+      "iframe": {
+        "allow": null
+      },
+      "safeAreaTop": true
+    },
+    "quotaBytes": 94371840,
+    "quotaMinSwaps": 30
+  },
+  "jitterBufferFactor": 80,
+  "jitterBufferMax": 5,
+  "jitterBufferTolerance": 2,
+  "naturalOrientation": "portrait",
+  "newClient": {
+    "autofitOnConnect": false,
+    "runnerConfig": "games-prewarm"
+  },
+  "pip3dAudioSettings": {
+    "enableDataChannel": true
+  },
+  "pip3dLibsVersion": "4c40759",
+  "play.matchmasters.com": {
+    "redirRootPath": "https://play.matchmasters.com/redir"
+  },
+  "preventExit": true,
+  "pwa": {
+    "disconnectedMessage": false,
+    "fullscreen": false
+  },
+  "reloadMessage": "Play again",
+  "restorePackageBackupFromCache": "com.funtomic.matchmasters",
+  "retryOnDisconnected": true,
+  "returningClient": {
+    "runnerConfig": "games"
+  },
+  "sendEvent": {
+    "a2hs": [
+      "n2i_prompt_a2hs",
+      "n2i_show_a2hs",
+      "n2i_show_a2hs_from_url",
+      "appinstalled",
+      "beforeinstallprompt",
+      "n2i_pwa_open_dialog",
+      "n2i_pwa_open_dialog_accepted",
+      "n2i_pwa_open_dialog_denied",
+      "n2i_pwa_open_success",
+      "n2i_pwa_open_failed"
+    ],
+    "ads": [
+      "n2i_ad_rewarded_start",
+      "n2i_ad_rewarded_end",
+      "n2i_ad_rewarded_fail",
+      "n2i_ad_interstitial_start",
+      "n2i_ad_interstitial_end",
+      "n2i_ad_interstitial_fail",
+      "n2i_ad_reward"
+    ],
+    "candivore": [
+      "n2i_connected",
+      "n2i_app_start_end",
+      "n2i_prompt_a2hs_request",
+      "n2i_appcharge_event",
+      "n2i_appcharge_order",
+      "n2i_appcharge_result",
+      "n2i_open_url",
+      "n2i_pip3d_draw_wait_activity_start",
+      "n2i_pip3d_draw_wait_activity_end",
+      "n2i_pip3d_draw_progressbar_start",
+      "n2i_pip3d_draw_progressbar_end",
+      "n2i_pip3d_draw_tos_start",
+      "n2i_pip3d_draw_tos_end",
+      "n2i_pip3d_draw_skip_start",
+      "n2i_pip3d_draw_wolf_start",
+      "n2i_pip3d_draw_wolf_end",
+      "n2i_pip3d_draw_home_new_user_start",
+      "n2i_pip3d_draw_home_new_user_end",
+      "n2i_pip3d_draw_ingame_start",
+      "n2i_pip3d_draw_ingame_end"
+    ],
+    "common": [
+      "n2i_green_event",
+      "n2i_offline_stream_playing_start",
+      "n2i_offline_stream_playing_end",
+      "n2i_first_input",
+      "n2i_close",
+      "n2i_connected",
+      "n2i_pip3d_error",
+      "n2i_pip3d_load_error",
+      "n2i_pip3d_disconnected",
+      "n2i_disconnected",
+      "n2i_notice",
+      "n2i_cta_show",
+      "n2i_cta_click",
+      "n2i_cta_open",
+      "n2i_cta_trigger",
+      "n2i_visibility_change",
+      "n2i_pip3d_first_frame",
+      "n2i_assigned_sessionId",
+      "n2i_init_values",
+      "n2i_invisibility_timeout",
+      "n2i_inactivity_timeout",
+      "n2i_status_data_throttled",
+      "n2i_custom_event",
+      "n2i_app_backup_fail",
+      "n2i_open_url",
+      "n2i_speedtest",
+      "n2i_notification_permission"
+    ]
+  },
+  "sentry": {
+    "enabled": true,
+    "env": "candivore-prod-osj"
+  },
+  "showMessages": false,
+  "splash": true,
+  "startApp": true,
+  "status": false,
+  "statusDataThrottling": 5000,
+  "title": "Play Match Masters Online",
+  "trackers": {
+    "OneSignal": {
+      "enabled": true,
+      "initConfig": {
+        "appId": "bc076535-a390-45e7-983c-ef55c605e3c5"
+      }
+    },
+    "axon": {
+      "enabled": true,
+      "key": "0828bc5a-6902-495f-937c-243d3ded4332",
+      "leadEvents": [
+        "n2i_prompt_a2hs_request"
+      ]
+    }
+  },
+  "urlOpen": [
+    [
+      "",
+      "notify"
+    ]
+  ]
+}`);
+        </script>
+        <!-- SEO Meta Tags -->
+<title>Play Match Masters Online – No Download, No Installation!</title>
+<meta name="description" content="Enjoy Match Masters instantly in your browser! No download, no installation—just real-time PvP fun for everyone, from 7 to 77 years old!">
+<meta name="keywords" content="Match Masters, online game, play Match Masters, no download, PvP match-3, browser game, free game, multiplayer, instant play, play instantly, web game">
+<meta name="author" content="Candivore & Nothing2Install">
+
+<!-- Open Graph for Social Sharing -->
+<meta property="og:title" content="Play Match Masters Online – No Download Needed!">
+<meta property="og:description" content="Challenge players worldwide in real-time Match Masters PvP battles, instantly in your browser. No install required!">
+<!-- Placeholder for game image, ensure this is updated with an active URL -->
+<meta property="og:image" content="https://play.matchmasters.com/manifests/default-icon.png">
+<meta property="og:url" content="https://play.matchmasters.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Match Masters Online">
+
+<!-- Twitter Card for Social Sharing -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Play Match Masters Online – No Download!">
+<meta name="twitter:description" content="Jump into Match Masters PvP action instantly - no installation required!">
+<meta name="twitter:image" content="https://play.matchmasters.com/manifests/default-icon.png">
+<meta name="twitter:site" content="@matchmasters">
+
+<!-- Additional SEO Enhancements -->
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://play.matchmasters.com/">
+
+<!-- Schema.org JSON-LD for Rich Snippets -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Match Masters Online",
+    "url": "https://play.matchmasters.com/",
+    "image": "https://play.matchmasters.com/manifests/default-icon.png",
+    "description": "Match Masters is a real-time PvP match-3 game you can play instantly in your browser. No download, no installation required!",
+    "author": {
+        "@type": "Organization",
+        "name": "Candivore"
+    },
+    "publisher": {
+        "@type": "Organization",
+        "name": "Nothing2Install"
+    },
+    "genre": "Puzzle, Multiplayer, PvP",
+    "operatingSystem": "Web Browser"
+}
+</script>
+
+<!-- Meta Pixel Code -->
+<script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '1564044451567587');
+    fbq('track', 'PageView');
+    window.fbq = fbq;
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1564044451567587&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-766292002"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-766292002');
+    window.gtag = gtag;
+</script>
+
+<!-- Toast -->
+<style>
+  #toast-overlay {
+    visibility: hidden;
+    display: flex;
+    position: fixed;
+    min-width: 100vw;
+    min-height: 100vh;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    right: 0;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Show the toast when "show" class added */
+  #toast-overlay.show {
+    visibility: visible; /* Show the toast */
+    position: fixed;
+    /* Add animation: Take 0.5 seconds to fade in and out the toast.
+    However, delay the fade out process for 2.5 seconds */
+    animation:
+      fadein 0.5s,
+      fadeout 0.5s 2.5s;
+  }
+
+  @keyframes fadein {
+    70% { transform:translateY(0%); }
+    70% { transform:translateY(0%); }
+    80% { transform:translateY(-15%); }
+    90% { transform:translateY(0%); }
+    95% { transform:translateY(-7%); }
+    97% { transform:translateY(0%); }
+    99% { transform:translateY(-3%); }
+    100% { transform:translateY(0); }
+  }
+
+  /* Animations to fade the toast in and out */
+  @keyframes fadein {
+    from {
+      bottom: -30px;
+      opacity: 0;
+    }
+    to {
+      bottom: 0;
+      opacity: 1;
+    }
+  }
+
+  @keyframes fadeout {
+    from {
+      bottom: 0;
+      opacity: 1;
+    }
+    to {
+      bottom: -30px;
+      opacity: 0;
+    }
+  }
+
+  #toast-overlay img {
+    display: none;
+  }
+
+  #toast-overlay.show img {
+    display: flex;
+    position: fixed;
+    max-width: 90vw;
+    top: 15vh;
+  }
+
+  body {
+    background-color: #001c49 !important;
+  }
+</style>
+
+<script>
+  function showToast() {
+    // Clamp toast image to canvas width (max)
+    let canvas_width = document.getElementById("n2i-canvas").getBoundingClientRect().width;
+    document.getElementById("toast-overlay-img").setAttribute("style", "max-width: " + canvas_width + "px")
+
+    // Get the toast div
+    var x = document.getElementById("toast-overlay");
+    // Add the "show" class to div
+    x.className = "show";
+    // After 3 seconds, remove the show class from DIV
+    setTimeout(function () {
+        x.className = x.className.replace("show", "");
+    }, 3000);
+  }
+</script>
+
+      <script type="module" crossorigin src="./assets/pip3d-frontend-ydWdcGap.js"></script>
+      <link rel="modulepreload" crossorigin href="./assets/asyncToGenerator-Bk94tbTh.js">
+      <link rel="modulepreload" crossorigin href="./assets/objectSpread2-BpIveHE-.js">
+      <link rel="modulepreload" crossorigin href="./assets/chunk-BKuCG7F-.js">
+      <link rel="modulepreload" crossorigin href="./assets/preload-helper-DG5ep0T6.js">
+      <link rel="modulepreload" crossorigin href="./assets/utils-BQpJ2ua5.js">
+      <link rel="modulepreload" crossorigin href="./assets/cta-BTrt2DW6.js">
+      <link rel="modulepreload" crossorigin href="./assets/es-B1A3V3a0.js">
+      <link rel="modulepreload" crossorigin href="./assets/src-C-QLx1yp.js">
+      <link rel="stylesheet" crossorigin href="./assets/cta-DnIwn9ya.css">
+      <link rel="stylesheet" crossorigin href="./assets/src-jNUuVE1C.css">
+    </head>
+    <body>
+        <div id="toast-overlay">
+  <img
+    id="toast-overlay-img"
+    alt="Coming soon."
+  />
+</div>
+
+<script defer type="text/javascript">
+    addEventListener("n2i_config_loaded", function() {
+    addEventListener("message", (msg) => {
+        const cw = document?.getElementById("n2i-iframe")?.contentWindow;
+        if (cw == null) return;
+        if (msg.source != cw) return;
+        const str = msg.data;
+        try {
+            if (typeof str === "object") {
+                const href = str?.callback?.href;
+                if (href) {
+                    const url = new URL(href);
+                    const params = url.searchParams;
+                    const deeplink = params.get("deeplink");
+                    if (deeplink) {
+                        n2iUnloadIframe();
+                        const deeplinkUrl = new URL(deeplink);
+                        const e = {};
+                        // copy query params as Or requested
+                        // https://nothing2installgroup.slack.com/archives/C08EQ1Q9T08/p1785940752005799?thread_ts=1785919155.760729&cid=C08EQ1Q9T08
+                        // Can callback.html merge the query parameters it receives into the deeplink before
+                        // navigating to it? Every parameter other than deeplink itself, appended to the
+                        // deeplink's query string. status is the one we depend on, the rest are useful for logging.
+                        for (const [key, value] of params.entries()) {
+                            if (key === "deeplink") continue;
+                            try {
+                                e[key] = JSON.parse(value);
+                            } catch (error) {
+                                e[key] = value;
+                            }
+                            deeplinkUrl.searchParams.set(key, value);
+                        }
+                        n2i.sendDeeplink("com.funtomic.matchmasters", deeplinkUrl.href);
+                        info("appcharge result", e);
+                        dispatchCustomEvent("n2i_appcharge_result", e);
+                    }
+                } else if (str?.event == "appcharge_order_created") {
+                    info("appcharge order", str.params);
+                    dispatchCustomEvent("n2i_appcharge_order", str.params);
+                }
+            } else {
+                const j = JSON.parse(str);
+                if (!("event" in j && "data" in j)) {
+                    err(`appcharge: unsupported message '${str}`);
+                    return;
+                }
+
+                dispatchCustomEvent("n2i_appcharge_event", j.event);
+
+                const url = `acnative-matchmasters://action?data=${btoa(str)}`;
+                info(`appcharge: send deeplink ${url} (message: ${str})`);
+                n2i.sendDeeplink("com.funtomic.matchmasters", url);
+                // focus the app after payment callback
+                if (j.event == "orderSuccess")
+                    n2i.sendDeeplink("com.funtomic.matchmasters");
+
+                setTimeout(() => {
+                    n2iUnloadIframe(j.event);
+                }, j.event == "orderSuccess" ? config.appchargeSuccessCloseDelay : 0);
+            }
+        } catch (e) {
+            err(`appcharge: error while handling message '${str}`, e);
+            dispatchCustomEvent("n2i_appcharge_error", e);
+        }
+    });
+    let premium = false;
+    addEventListener("n2i_custom_event", e => {
+        if (e?.detail == "user?premium=1") {
+            info("premium user detected");
+            premium = true;
+        }
+    });
+    // If in iframe disable FB login
+    if (window.self !== window.top) {
+      config.facebook = false;
+      addEventListener("n2i_pip3d_custom_packet_data", function (event) {
+        const type = event.detail.type;
+        const str = event.detail.str;
+        switch (type) {
+            case CustomPacketTypes.APP: {
+                const json = JSON.parse(str);
+                switch (json?.event) {
+                    case "auth_url":
+                        info(`auth_url opened from app: ${json?.url}`);
+                        if (json?.provider == "facebook") {
+                            // reopen app over n2iurlhandler's activity & show toast
+                            n2i.sendDeeplink("com.funtomic.matchmasters");
+                            n2i.back();
+                            setTimeout(() => {n2i.back()}, 900);
+                            showToast();
+                        }
+                        break;
+                }
+            }
+        }
+      });
+      addEventListener("n2i_custom_event", (e) => {
+          if (!premium && e?.detail?.startsWith("games_played_")) {
+              n2i.showAd(100001, "interstitial");
+          }
+      })
+      // use yoyoo google id
+      if (document.referrer.includes("yo-yoo.co.il")) {
+        config.adClientId = "ca-pub-7582061460326705";
+        config.adNetworkChannel = "9647565978";
+      }
+    } else {
+      let gamesCount = 0;
+      addEventListener("n2i_custom_event", (e) => {
+          if (!premium && e?.detail?.startsWith("games_played_") && (++gamesCount % 3) == 0) {
+              dbg(`inject interstitial (games count ${gamesCount})`);
+              n2i.showAd(100001, "interstitial");
+          }
+      });
+    }
+    addEventListener("n2i_open_url_notify", event => {
+        const url = event.detail;
+        if (url.includes("appchargestore.com") || url.includes("appcharge.com")) {
+            if (!config.disableAppCharge) {
+                const newUrl = new URL(url);
+                newUrl.searchParams.append("comType", "webgl");
+                newUrl.searchParams.delete("redirectUrl");
+                n2iLoadIframe(newUrl.href);
+            } else {
+                n2i.sendDeeplink("com.funtomic.matchmasters");
+                showToast();
+            }
+        }
+        else {
+          // if in an iframe
+          if (window.self !== window.top) {
+            // reopen app over n2iurlhandler's activity & show toast
+            n2i.sendDeeplink("com.funtomic.matchmasters");
+            showToast();
+          } else {
+            n2iOpenUrlWithPolicy(url, "external");
+          }
+        }
+    });
+    if (config.imagesCommonBaseUrl)
+        document.getElementById("toast-overlay-img").src = config.imagesCommonBaseUrl+ "static/html/coming-soon-popup.png";
+    addEventListener("n2i_custom_event", event => {
+        if (window.gtag)
+            gtag('event', event.detail);
+        if (window.fbq)
+            fbq('trackCustom', event.detail);
+    });
+    addEventListener("n2i_cta_click", event => {
+        if (window.fbq)
+            fbq('trackCustom', "cta_click");
+    });
+    if (config.redirRootPath) {
+        const url = new URL(config.redirRootPath);
+        if (location.hostname != url.hostname)
+            delete config.redirRootPath;
+    }
+    });
+</script>
+
+    </body>
+</html>
