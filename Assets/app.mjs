@@ -119,7 +119,7 @@ async function launch(game) {
   await chooseServer(game);
   let lastErr;
   for (const host of candidates(game).slice(0, 3)) {
-    const s = new Stream({ fetch: proxy.fetch, WebSocketImpl: proxy.sandstone.libcurl.WebSocket, doc: document, log });
+    const s = new Stream({ fetch: proxy.fetch, newFetch: proxy.newSession, WebSocketImpl: proxy.sandstone.libcurl.WebSocket, doc: document, log });
     stream = s;
     try {
       log("trying", host);

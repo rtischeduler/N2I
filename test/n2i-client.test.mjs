@@ -140,3 +140,25 @@ test("withCookies parses a single comma-joined Set-Cookie header", async () => {
   await f("https://x/1"); await f("https://x/2");
   assert.equal(sent.Cookie, "a=1");
 });
+
+test("openSession uses a cookie-enabled session when given one, and never hand-writes Cookie", async () => {
+  const cookies = new Map();
+  let made = 0, closed = 0, handCookie = false;
+  const newFetch = () => {
+    made++; cookies.clear();
+    return {
+      close: () => closed++,
+      fetch: async (url, init = {}) => {
+        if (init.headers?.Cookie) handCookie = true;
+        if (url.includes("/api/instance?")) { cookies.set("route", "pod-9"); return { ...res({ sessionId: "S9" }), headers: new Headers([["set-cookie", "route=pod-9; Path=/"]]) }; }
+        if (url.includes("/start")) return cookies.get("route") === "pod-9" ? res({ controllerUrl: "https://c.net/r" }) : res("instance not found", 404);
+        return res("v1");
+      },
+    };
+  };
+  const s = await openSession({ host: "h.net", fetch: async () => { throw new Error("plain fetch must not be used"); }, newFetch, storage: mem(), retries: 0 });
+  assert.equal(s.sessionId, "S9");
+  assert.equal(made, 1);
+  assert.equal(handCookie, false);
+  assert.equal(typeof s.fetch, "function");
+});

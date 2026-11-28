@@ -27,5 +27,9 @@ export async function createProxy({ log = () => {}, say = () => {} } = {}) {
   const wisp = await pickWisp(sandstone.network, say);
   log("[proxy] wisp", wisp);
   const send = (url, init) => sandstone.libcurl.fetch(url, init);
-  return { fetch: send, wisp: String(wisp), sandstone };
+  // A cookie-keeping session: the stream API routes create -> start by cookie, plain fetch forgets cookies.
+  const newSession = () => {
+    try { const s = new sandstone.libcurl.HTTPSession({ enable_cookies: true }); return { fetch: (u, i) => s.fetch(u, i), close: () => s.close?.() }; } catch (e) { log("[proxy] no cookie session", e); return null; }
+  };
+  return { fetch: send, newSession, wisp: String(wisp), sandstone };
 }

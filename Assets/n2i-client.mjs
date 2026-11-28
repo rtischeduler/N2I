@@ -60,7 +60,7 @@ async function json(res, what) {
 // The backend ties /start to the instance created by the previous call (sticky routing, the
 // original page sends withCredentials). libcurl.fetch does not carry cookies between calls,
 // so keep a tiny per-session jar and replay it ourselves.
-export function withCookies(f, log = () => {}) {
+export function withCookies(f, log = () => {}, { manual = true } = {}) {
   const jar = new Map();
   const names = (r) => {
     const h = r.headers;
@@ -71,21 +71,32 @@ export function withCookies(f, log = () => {}) {
   };
   return async (url, init = {}) => {
     const headers = { ...(init.headers || {}) };
-    if (jar.size) headers.Cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
-    const r = await f(url, { ...init, headers, credentials: "include" });
+    if (manual && jar.size) headers.Cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const r = await f(url, manual ? { ...init, headers, credentials: "include" } : { ...init, headers });
     const got = names(r);
-    for (const c of got) { const m = /^\s*([^=;\s]+)=([^;]*)/.exec(c); if (m) jar.set(m[1], m[2]); }
-    log(`http ${init.method || "GET"} ${url.replace(/\?.*/, "")} -> ${r.status}${r.url && r.url !== url ? ` (final ${r.url.replace(/\?.*/, "")})` : ""}${got.length ? ` set-cookie x${got.length}` : ""}`);
+    const seen = [];
+    for (const c of got) { const m = /^\s*([^=;\s]+)=([^;]*)/.exec(c); if (m) { seen.push(m[1]); if (manual) jar.set(m[1], m[2]); } }
+    log(`http ${init.method || "GET"} ${url.replace(/\?.*/, "")} -> ${r.status}${r.url && r.url !== url ? ` (final ${r.url.replace(/\?.*/, "")})` : ""}${seen.length ? ` set-cookie[${seen.join(",")}]` : ""}${init.headers?.Cookie ? " +cookie" : ""}`);
     return r;
   };
 }
 
-export async function openSession({ host, runnerConfig = "games", fetch: rawFetch, storage, timeoutMs = 60000, log = () => {}, retries = 2 }) {
+export async function openSession(opts) {
+  const sessionRef = { current: null };
+  const out = await openSessionInner({ ...opts, sessionRef });
+  return out;
+}
+
+async function openSessionInner({ sessionRef, host, runnerConfig = "games", fetch: rawFetch, newFetch, storage, timeoutMs = 60000, log = () => {}, retries = 2 }) {
   const id = clientId(storage);
   const headers = { Accept: "application/json", "Content-Type": "application/json" };
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const f = withCookies(rawFetch, log); // fresh jar per attempt: a new instance, a new routing cookie
+    // Fresh cookie jar per attempt (a new instance gets a new routing cookie). Prefer a real
+    // cookie-enabled session (libcurl HTTPSession); fall back to replaying cookies by hand.
+    const sess = newFetch ? newFetch() : null;
+    const f = sess ? withCookies(sess.fetch, log, { manual: false }) : withCookies(rawFetch, log);
+    sessionRef.current = sess;
     const make = (url, method) => f(url, { method, headers, signal: AbortSignal.timeout(timeoutMs) });
     try {
       log(`session: creating instance on ${host}${attempt ? ` (attempt ${attempt + 1})` : ""}`);
@@ -113,7 +124,7 @@ export async function openSession({ host, runnerConfig = "games", fetch: rawFetc
       const cid = start.clientId || inst.clientId || id;
       const conn = start.connectionId || inst.connectionId;
       return {
-        sessionId: inst.sessionId, connectionId: conn, clientId: cid, controller, version, iceServer: start.iceServer, apiBase: base,
+        sessionId: inst.sessionId, connectionId: conn, clientId: cid, controller, version, iceServer: start.iceServer, apiBase: base, fetch: f, http: sess,
         ctx: {
           URL: `${wsUrl(controller)}/ws`, audioURL: `${wsUrl(controller)}/ws/audio`,
           STATIC_BASE_URL: `${controller}/static/`, IMAGES_BASE_URL: `${controller}/static/images/`,
@@ -126,6 +137,7 @@ export async function openSession({ host, runnerConfig = "games", fetch: rawFetc
       lastErr = e;
       const retryable = /HTTP (404|5\d\d)/.test(String(e?.message));
       log(`session attempt ${attempt + 1} failed: ${e?.message || e}${retryable && attempt < retries ? " - retrying" : ""}`);
+      try { sess?.close?.(); } catch {}
       if (!retryable) break;
       await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
     }
@@ -180,15 +192,15 @@ export function pip3dSettings({ canvas, base, game = {}, view = {}, hooks = {} }
 }
 
 export class Stream {
-  constructor({ fetch: f, WebSocketImpl, doc, log = () => {}, storage }) {
-    Object.assign(this, { f, WebSocketImpl, doc, log, storage });
+  constructor({ fetch: f, newFetch, WebSocketImpl, doc, log = () => {}, storage }) {
+    Object.assign(this, { f, newFetch, WebSocketImpl, doc, log, storage });
     this.ctx = null; this.session = null; this.host = null; this.closed = false;
   }
 
   async connect({ host, game, canvas, view, runnerConfig, onState = () => {} }) {
     this.host = host;
     onState("Creating session", 0.1);
-    this.session = await openSession({ host, runnerConfig, fetch: this.f, storage: this.storage, log: this.log });
+    this.session = await openSession({ host, runnerConfig, fetch: this.f, newFetch: this.newFetch, storage: this.storage, log: this.log });
     if (this.closed) return;
     const { ctx, version } = this.session;
     const commonBase = ctx.IMAGES_COMMON_BASE_URL;
@@ -198,7 +210,7 @@ export class Stream {
     let lastErr;
     let PIP3D, base;
     for (base of bases) {
-      try { PIP3D = await loadLibs({ base, fetch: this.f, doc: this.doc, log: this.log }); break; } catch (e) { lastErr = e; this.log("libs failed from", base, e?.message || e); }
+      try { PIP3D = await loadLibs({ base, fetch: this.session.fetch || this.f, doc: this.doc, log: this.log }); break; } catch (e) { lastErr = e; this.log("libs failed from", base, e?.message || e); }
     }
     if (!PIP3D) throw lastErr || new Error("could not load the stream engine");
     if (this.closed) return;
@@ -251,6 +263,7 @@ export class Stream {
 
   async close() {
     this.closed = true;
+    try { this.session?.http?.close?.(); } catch {}
     try { await globalThis.n2iDisconnectPip3d?.(this.pip); } catch {}
     try { this.pip?.close?.(); } catch {}
     globalThis.pip3d_ctx = undefined;
