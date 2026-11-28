@@ -1,4 +1,4 @@
-import { pickWisp, provisionalWisp } from "./wisps.mjs?v=b4";
+const { pickWisp, provisionalWisp } = await import(`./wisps.mjs${new URL(import.meta.url).search}`);
 
 const DIST = "dist/sandstone.mjs";
 const BASES = [

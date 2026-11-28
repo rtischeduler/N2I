@@ -133,6 +133,9 @@
   </div>
   <pre id="log" hidden></pre>
 </div>
-<script type="module" src="./Assets/app.mjs?v=b4"></script>
+<script type="module">
+  // Fresh copy of every module on each load; the stale-cache problem came from a fixed ?v= label.
+  import(`./Assets/app.mjs?v=${Date.now()}`).catch((e) => { document.getElementById("status").textContent = `Could not load app: ${e.message || e}`; });
+</script>
 </body>
 </html>

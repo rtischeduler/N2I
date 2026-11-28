@@ -1,6 +1,8 @@
-import { createProxy } from "./proxy.mjs?v=b4";
-import { pickServer } from "./store.mjs?v=b4";
-import { Stream } from "./n2i-client.mjs?v=b4";
+// Every sibling module/data file is requested with the same ?v= this file was loaded with (cache buster).
+const V = new URL(import.meta.url).search || `?v=${Date.now()}`;
+const { createProxy } = await import(`./proxy.mjs${V}`);
+const { pickServer } = await import(`./store.mjs${V}`);
+const { Stream } = await import(`./n2i-client.mjs${V}`);
 
 const $ = (s) => document.querySelector(s);
 const flag = (k) => { try { return JSON.parse(localStorage.getItem(k) || "false"); } catch { return false; } };
@@ -17,7 +19,7 @@ const log = (...a) => {
 window.addEventListener("error", (e) => log("window error:", e.message));
 window.addEventListener("unhandledrejection", (e) => log("unhandled:", e.reason?.message || String(e.reason)));
 
-const BUILD = "b4";
+const BUILD = "5";
 $("#build").textContent = `build ${BUILD}`;
 log("build", BUILD);
 let proxy, catalog, stream = null, current = null;
@@ -151,7 +153,7 @@ $("#fs").addEventListener("click", () => { const el = $("#stage"); (document.ful
 $("#st").checked = flag("status"); $("#gr").checked = flag("graph");
 
 try {
-  catalog = await (await fetch("./Assets/catalog.json?v=b4", { cache: "no-cache" })).json();
+  catalog = await (await fetch(`./Assets/catalog.json${V}`, { cache: "no-store" })).json();
   say("Loading proxy…");
   proxy = await createProxy({ log, say });
   say("");
