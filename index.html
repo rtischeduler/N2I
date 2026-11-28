@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="theme-color" content="#0b0d12">
 <title>Super App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,7 +117,7 @@
     <label><input type="checkbox" id="st" onchange="localStorage.setItem('status', this.checked)"> Status</label>
     <label><input type="checkbox" id="gr" onchange="localStorage.setItem('graph', this.checked)"> Graph</label>
   </div>
-  <div>last game: <span id="launch"></span></div>
+  <div>last game: <span id="launch"></span> &middot; <span id="build"></span></div>
 </footer>
 <div id="stage" hidden>
   <nav>
@@ -132,6 +133,6 @@
   </div>
   <pre id="log" hidden></pre>
 </div>
-<script type="module" src="./Assets/app.mjs"></script>
+<script type="module" src="./Assets/app.mjs?v=b4"></script>
 </body>
 </html>

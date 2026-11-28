@@ -1,6 +1,6 @@
-import { createProxy } from "./proxy.mjs";
-import { pickServer } from "./store.mjs";
-import { Stream } from "./n2i-client.mjs";
+import { createProxy } from "./proxy.mjs?v=b4";
+import { pickServer } from "./store.mjs?v=b4";
+import { Stream } from "./n2i-client.mjs?v=b4";
 
 const $ = (s) => document.querySelector(s);
 const flag = (k) => { try { return JSON.parse(localStorage.getItem(k) || "false"); } catch { return false; } };
@@ -17,6 +17,9 @@ const log = (...a) => {
 window.addEventListener("error", (e) => log("window error:", e.message));
 window.addEventListener("unhandledrejection", (e) => log("unhandled:", e.reason?.message || String(e.reason)));
 
+const BUILD = "b4";
+$("#build").textContent = `build ${BUILD}`;
+log("build", BUILD);
 let proxy, catalog, stream = null, current = null;
 const bestByHost = {};
 
@@ -148,7 +151,7 @@ $("#fs").addEventListener("click", () => { const el = $("#stage"); (document.ful
 $("#st").checked = flag("status"); $("#gr").checked = flag("graph");
 
 try {
-  catalog = await (await fetch("./Assets/catalog.json")).json();
+  catalog = await (await fetch("./Assets/catalog.json?v=b4", { cache: "no-cache" })).json();
   say("Loading proxy…");
   proxy = await createProxy({ log, say });
   say("");

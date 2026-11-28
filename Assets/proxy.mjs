@@ -1,4 +1,4 @@
-import { pickWisp, provisionalWisp } from "./wisps.mjs";
+import { pickWisp, provisionalWisp } from "./wisps.mjs?v=b4";
 
 const DIST = "dist/sandstone.mjs";
 const BASES = [
